@@ -9,6 +9,7 @@ import 'package:shop_app/core/format/dates.dart';
 import 'package:shop_app/features/backup/data/auto_backup.dart';
 import 'package:shop_app/features/billing/data/drift_bill_repository.dart';
 import 'package:shop_app/features/billing/data/drift_returns_repository.dart';
+import 'package:shop_app/features/cloud/data/photo_store.dart';
 import 'package:shop_app/features/cloud/data/supabase_cloud_service.dart';
 import 'package:shop_app/features/cloud/data/sync_engine.dart';
 import 'package:shop_app/features/cloud/domain/cloud.dart';
@@ -50,15 +51,27 @@ Future<AppServices> createServices() async {
       ? SupabaseCloudService(storageDir: getApplicationSupportDirectory)
       : const NoCloudService();
   Future<String?> series() async => (await cloud.link())?.series;
+  final items = DriftItemRepository(
+    db,
+    storageDir: getApplicationSupportDirectory,
+  );
+  final photos = cloudConfigured
+      ? PhotoUploader(items, const SupabasePhotoStore(), cloud.link)
+      : null;
   final sync = cloudConfigured
-      ? SyncEngine(db, const SupabaseSyncRemote(), cloud.link)
+      ? SyncEngine(
+          db,
+          const SupabaseSyncRemote(),
+          cloud.link,
+          beforeSync: photos!.uploadPending,
+        )
       : null;
   // Catch up a missed nightly backup, once the app has settled.
   Timer(const Duration(seconds: 20), () => backupIfDue(backup));
 
   return AppServices(
     shopProfiles: shopProfiles,
-    items: DriftItemRepository(db, storageDir: getApplicationSupportDirectory),
+    items: items,
     bills: DriftBillRepository(db, series: series),
     settings: settings,
     printer: printer,
@@ -72,6 +85,7 @@ Future<AppServices> createServices() async {
     backup: backup,
     cloud: cloud,
     sync: sync,
+    photos: photos,
     customerActions: AppCustomerActions(
       parties: parties,
       shopProfiles: shopProfiles,

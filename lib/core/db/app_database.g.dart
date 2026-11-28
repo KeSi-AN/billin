@@ -1294,6 +1294,37 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sizeRangeMeta = const VerificationMeta(
+    'sizeRange',
+  );
+  @override
+  late final GeneratedColumn<String> sizeRange = GeneratedColumn<String>(
+    'size_range',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photosMeta = const VerificationMeta('photos');
+  @override
+  late final GeneratedColumn<String> photos = GeneratedColumn<String>(
+    'photos',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingPhotosMeta = const VerificationMeta(
+    'pendingPhotos',
+  );
+  @override
+  late final GeneratedColumn<String> pendingPhotos = GeneratedColumn<String>(
+    'pending_photos',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _showOnWebsiteMeta = const VerificationMeta(
     'showOnWebsite',
   );
@@ -1339,6 +1370,9 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
     care,
     description,
     pattern,
+    sizeRange,
+    photos,
+    pendingPhotos,
     showOnWebsite,
   ];
   @override
@@ -1550,6 +1584,27 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
         pattern.isAcceptableOrUnknown(data['pattern']!, _patternMeta),
       );
     }
+    if (data.containsKey('size_range')) {
+      context.handle(
+        _sizeRangeMeta,
+        sizeRange.isAcceptableOrUnknown(data['size_range']!, _sizeRangeMeta),
+      );
+    }
+    if (data.containsKey('photos')) {
+      context.handle(
+        _photosMeta,
+        photos.isAcceptableOrUnknown(data['photos']!, _photosMeta),
+      );
+    }
+    if (data.containsKey('pending_photos')) {
+      context.handle(
+        _pendingPhotosMeta,
+        pendingPhotos.isAcceptableOrUnknown(
+          data['pending_photos']!,
+          _pendingPhotosMeta,
+        ),
+      );
+    }
     if (data.containsKey('show_on_website')) {
       context.handle(
         _showOnWebsiteMeta,
@@ -1680,6 +1735,18 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRow> {
         DriftSqlType.string,
         data['${effectivePrefix}pattern'],
       ),
+      sizeRange: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}size_range'],
+      ),
+      photos: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photos'],
+      ),
+      pendingPhotos: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_photos'],
+      ),
       showOnWebsite: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}show_on_website'],
@@ -1751,6 +1818,17 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
   /// Print or pattern, free text ("Floral block print, half sleeves").
   final String? pattern;
 
+  /// Sizes it comes in, as one line ("S – XXL", "Free size").
+  final String? sizeRange;
+
+  /// Photos in the cloud, cover first: a JSON list of
+  /// {"url": public link, "path": storage path}.
+  final String? photos;
+
+  /// Photos taken on this phone still waiting to go up: a JSON list of
+  /// local file paths (stays on the phone).
+  final String? pendingPhotos;
+
   /// Listed on the shop's website.
   final bool showOnWebsite;
   const ItemRow({
@@ -1782,6 +1860,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     this.care,
     this.description,
     this.pattern,
+    this.sizeRange,
+    this.photos,
+    this.pendingPhotos,
     required this.showOnWebsite,
   });
   @override
@@ -1847,6 +1928,15 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     if (!nullToAbsent || pattern != null) {
       map['pattern'] = Variable<String>(pattern);
     }
+    if (!nullToAbsent || sizeRange != null) {
+      map['size_range'] = Variable<String>(sizeRange);
+    }
+    if (!nullToAbsent || photos != null) {
+      map['photos'] = Variable<String>(photos);
+    }
+    if (!nullToAbsent || pendingPhotos != null) {
+      map['pending_photos'] = Variable<String>(pendingPhotos);
+    }
     map['show_on_website'] = Variable<bool>(showOnWebsite);
     return map;
   }
@@ -1907,6 +1997,15 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       pattern: pattern == null && nullToAbsent
           ? const Value.absent()
           : Value(pattern),
+      sizeRange: sizeRange == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sizeRange),
+      photos: photos == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photos),
+      pendingPhotos: pendingPhotos == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingPhotos),
       showOnWebsite: Value(showOnWebsite),
     );
   }
@@ -1945,6 +2044,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       care: serializer.fromJson<String?>(json['care']),
       description: serializer.fromJson<String?>(json['description']),
       pattern: serializer.fromJson<String?>(json['pattern']),
+      sizeRange: serializer.fromJson<String?>(json['sizeRange']),
+      photos: serializer.fromJson<String?>(json['photos']),
+      pendingPhotos: serializer.fromJson<String?>(json['pendingPhotos']),
       showOnWebsite: serializer.fromJson<bool>(json['showOnWebsite']),
     );
   }
@@ -1980,6 +2082,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       'care': serializer.toJson<String?>(care),
       'description': serializer.toJson<String?>(description),
       'pattern': serializer.toJson<String?>(pattern),
+      'sizeRange': serializer.toJson<String?>(sizeRange),
+      'photos': serializer.toJson<String?>(photos),
+      'pendingPhotos': serializer.toJson<String?>(pendingPhotos),
       'showOnWebsite': serializer.toJson<bool>(showOnWebsite),
     };
   }
@@ -2013,6 +2118,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     Value<String?> care = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<String?> pattern = const Value.absent(),
+    Value<String?> sizeRange = const Value.absent(),
+    Value<String?> photos = const Value.absent(),
+    Value<String?> pendingPhotos = const Value.absent(),
     bool? showOnWebsite,
   }) => ItemRow(
     id: id ?? this.id,
@@ -2051,6 +2159,11 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     care: care.present ? care.value : this.care,
     description: description.present ? description.value : this.description,
     pattern: pattern.present ? pattern.value : this.pattern,
+    sizeRange: sizeRange.present ? sizeRange.value : this.sizeRange,
+    photos: photos.present ? photos.value : this.photos,
+    pendingPhotos: pendingPhotos.present
+        ? pendingPhotos.value
+        : this.pendingPhotos,
     showOnWebsite: showOnWebsite ?? this.showOnWebsite,
   );
   ItemRow copyWithCompanion(ItemsCompanion data) {
@@ -2105,6 +2218,11 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           ? data.description.value
           : this.description,
       pattern: data.pattern.present ? data.pattern.value : this.pattern,
+      sizeRange: data.sizeRange.present ? data.sizeRange.value : this.sizeRange,
+      photos: data.photos.present ? data.photos.value : this.photos,
+      pendingPhotos: data.pendingPhotos.present
+          ? data.pendingPhotos.value
+          : this.pendingPhotos,
       showOnWebsite: data.showOnWebsite.present
           ? data.showOnWebsite.value
           : this.showOnWebsite,
@@ -2142,6 +2260,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           ..write('care: $care, ')
           ..write('description: $description, ')
           ..write('pattern: $pattern, ')
+          ..write('sizeRange: $sizeRange, ')
+          ..write('photos: $photos, ')
+          ..write('pendingPhotos: $pendingPhotos, ')
           ..write('showOnWebsite: $showOnWebsite')
           ..write(')'))
         .toString();
@@ -2177,6 +2298,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     care,
     description,
     pattern,
+    sizeRange,
+    photos,
+    pendingPhotos,
     showOnWebsite,
   ]);
   @override
@@ -2211,6 +2335,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           other.care == this.care &&
           other.description == this.description &&
           other.pattern == this.pattern &&
+          other.sizeRange == this.sizeRange &&
+          other.photos == this.photos &&
+          other.pendingPhotos == this.pendingPhotos &&
           other.showOnWebsite == this.showOnWebsite);
 }
 
@@ -2243,6 +2370,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
   final Value<String?> care;
   final Value<String?> description;
   final Value<String?> pattern;
+  final Value<String?> sizeRange;
+  final Value<String?> photos;
+  final Value<String?> pendingPhotos;
   final Value<bool> showOnWebsite;
   const ItemsCompanion({
     this.id = const Value.absent(),
@@ -2273,6 +2403,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     this.care = const Value.absent(),
     this.description = const Value.absent(),
     this.pattern = const Value.absent(),
+    this.sizeRange = const Value.absent(),
+    this.photos = const Value.absent(),
+    this.pendingPhotos = const Value.absent(),
     this.showOnWebsite = const Value.absent(),
   });
   ItemsCompanion.insert({
@@ -2304,6 +2437,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     this.care = const Value.absent(),
     this.description = const Value.absent(),
     this.pattern = const Value.absent(),
+    this.sizeRange = const Value.absent(),
+    this.photos = const Value.absent(),
+    this.pendingPhotos = const Value.absent(),
     this.showOnWebsite = const Value.absent(),
   }) : name = Value(name),
        salePricePaise = Value(salePricePaise),
@@ -2338,6 +2474,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     Expression<String>? care,
     Expression<String>? description,
     Expression<String>? pattern,
+    Expression<String>? sizeRange,
+    Expression<String>? photos,
+    Expression<String>? pendingPhotos,
     Expression<bool>? showOnWebsite,
   }) {
     return RawValuesInsertable({
@@ -2370,6 +2509,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
       if (care != null) 'care': care,
       if (description != null) 'description': description,
       if (pattern != null) 'pattern': pattern,
+      if (sizeRange != null) 'size_range': sizeRange,
+      if (photos != null) 'photos': photos,
+      if (pendingPhotos != null) 'pending_photos': pendingPhotos,
       if (showOnWebsite != null) 'show_on_website': showOnWebsite,
     });
   }
@@ -2403,6 +2545,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     Value<String?>? care,
     Value<String?>? description,
     Value<String?>? pattern,
+    Value<String?>? sizeRange,
+    Value<String?>? photos,
+    Value<String?>? pendingPhotos,
     Value<bool>? showOnWebsite,
   }) {
     return ItemsCompanion(
@@ -2434,6 +2579,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
       care: care ?? this.care,
       description: description ?? this.description,
       pattern: pattern ?? this.pattern,
+      sizeRange: sizeRange ?? this.sizeRange,
+      photos: photos ?? this.photos,
+      pendingPhotos: pendingPhotos ?? this.pendingPhotos,
       showOnWebsite: showOnWebsite ?? this.showOnWebsite,
     );
   }
@@ -2525,6 +2673,15 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     if (pattern.present) {
       map['pattern'] = Variable<String>(pattern.value);
     }
+    if (sizeRange.present) {
+      map['size_range'] = Variable<String>(sizeRange.value);
+    }
+    if (photos.present) {
+      map['photos'] = Variable<String>(photos.value);
+    }
+    if (pendingPhotos.present) {
+      map['pending_photos'] = Variable<String>(pendingPhotos.value);
+    }
     if (showOnWebsite.present) {
       map['show_on_website'] = Variable<bool>(showOnWebsite.value);
     }
@@ -2562,6 +2719,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
           ..write('care: $care, ')
           ..write('description: $description, ')
           ..write('pattern: $pattern, ')
+          ..write('sizeRange: $sizeRange, ')
+          ..write('photos: $photos, ')
+          ..write('pendingPhotos: $pendingPhotos, ')
           ..write('showOnWebsite: $showOnWebsite')
           ..write(')'))
         .toString();
@@ -14725,6 +14885,9 @@ typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   Value<String?> care,
   Value<String?> description,
   Value<String?> pattern,
+  Value<String?> sizeRange,
+  Value<String?> photos,
+  Value<String?> pendingPhotos,
   Value<bool> showOnWebsite,
 });
 typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
@@ -14756,6 +14919,9 @@ typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
   Value<String?> care,
   Value<String?> description,
   Value<String?> pattern,
+  Value<String?> sizeRange,
+  Value<String?> photos,
+  Value<String?> pendingPhotos,
   Value<bool> showOnWebsite,
 });
 
@@ -15011,6 +15177,21 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
 
   ColumnFilters<String> get pattern => $composableBuilder(
     column: $table.pattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sizeRange => $composableBuilder(
+    column: $table.sizeRange,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photos => $composableBuilder(
+    column: $table.photos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingPhotos => $composableBuilder(
+    column: $table.pendingPhotos,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15312,6 +15493,21 @@ class $$ItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sizeRange => $composableBuilder(
+    column: $table.sizeRange,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photos => $composableBuilder(
+    column: $table.photos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pendingPhotos => $composableBuilder(
+    column: $table.pendingPhotos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get showOnWebsite => $composableBuilder(
     column: $table.showOnWebsite,
     builder: (column) => ColumnOrderings(column),
@@ -15450,6 +15646,17 @@ class $$ItemsTableAnnotationComposer
 
   GeneratedColumn<String> get pattern =>
       $composableBuilder(column: $table.pattern, builder: (column) => column);
+
+  GeneratedColumn<String> get sizeRange =>
+      $composableBuilder(column: $table.sizeRange, builder: (column) => column);
+
+  GeneratedColumn<String> get photos =>
+      $composableBuilder(column: $table.photos, builder: (column) => column);
+
+  GeneratedColumn<String> get pendingPhotos => $composableBuilder(
+    column: $table.pendingPhotos,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get showOnWebsite => $composableBuilder(
     column: $table.showOnWebsite,
@@ -15668,6 +15875,9 @@ class $$ItemsTableTableManager
                 Value<String?> care = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> pattern = const Value.absent(),
+                Value<String?> sizeRange = const Value.absent(),
+                Value<String?> photos = const Value.absent(),
+                Value<String?> pendingPhotos = const Value.absent(),
                 Value<bool> showOnWebsite = const Value.absent(),
               }) => ItemsCompanion(
                 id: id,
@@ -15698,6 +15908,9 @@ class $$ItemsTableTableManager
                 care: care,
                 description: description,
                 pattern: pattern,
+                sizeRange: sizeRange,
+                photos: photos,
+                pendingPhotos: pendingPhotos,
                 showOnWebsite: showOnWebsite,
               ),
           createCompanionCallback:
@@ -15730,6 +15943,9 @@ class $$ItemsTableTableManager
                 Value<String?> care = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> pattern = const Value.absent(),
+                Value<String?> sizeRange = const Value.absent(),
+                Value<String?> photos = const Value.absent(),
+                Value<String?> pendingPhotos = const Value.absent(),
                 Value<bool> showOnWebsite = const Value.absent(),
               }) => ItemsCompanion.insert(
                 id: id,
@@ -15760,6 +15976,9 @@ class $$ItemsTableTableManager
                 care: care,
                 description: description,
                 pattern: pattern,
+                sizeRange: sizeRange,
+                photos: photos,
+                pendingPhotos: pendingPhotos,
                 showOnWebsite: showOnWebsite,
               ),
           withReferenceMapper: (p0) => p0

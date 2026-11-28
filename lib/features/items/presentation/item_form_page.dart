@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -12,25 +13,28 @@ import 'package:shop_app/core/money/money.dart';
 import 'package:shop_app/core/money/quantity.dart';
 import 'package:shop_app/core/widgets/form_fields.dart';
 import 'package:shop_app/features/billing/domain/tax_rate.dart';
-import 'package:shop_app/features/cloud/domain/cloud.dart';
+import 'package:shop_app/features/cloud/data/photo_store.dart';
+import 'package:shop_app/features/cloud/data/sync_engine.dart';
 import 'package:shop_app/features/inventory/domain/inventory.dart';
 import 'package:shop_app/features/inventory/presentation/category_picker.dart';
 import 'package:shop_app/features/items/domain/item.dart';
 import 'package:shop_app/features/items/presentation/item_details_editors.dart';
-import 'package:shop_app/features/printing/domain/ean.dart';
+import 'package:shop_app/features/items/presentation/item_photos_editor.dart';
 import 'package:shop_app/features/shop_profile/presentation/pages/shop_setup_page.dart'
     show PickImage;
 import 'package:shop_app/l10n/gen/app_localizations.dart';
 
 Future<String?> _pickPhoto(ImageSource source) async {
-  final file = await ImagePicker().pickImage(
-    source: source,
-    maxWidth: 800,
-    maxHeight: 800,
-    imageQuality: 80,
-  );
+  final file = await ImagePicker().pickImage(source: source);
   return file?.path;
 }
+
+/// Picks several photos from the gallery; their paths (empty if closed).
+typedef PickImages = Future<List<String>> Function();
+
+Future<List<String>> _pickPhotos() async => [
+  for (final f in await ImagePicker().pickMultiImage()) f.path,
+];
 
 /// Add or edit an item. Pops with the saved [Item], so billing can create
 /// an item for an unknown barcode and drop it straight into the bill.
@@ -39,12 +43,14 @@ class ItemFormPage extends StatefulWidget {
     this.itemId,
     this.initialBarcode,
     this.pickImage = _pickPhoto,
+    this.pickImages = _pickPhotos,
     super.key,
   });
 
   final int? itemId;
   final String? initialBarcode;
   final PickImage pickImage;
+  final PickImages pickImages;
 
   @override
   State<ItemFormPage> createState() => _ItemFormPageState();
@@ -78,10 +84,14 @@ class _ItemFormPageState extends State<ItemFormPage> {
   bool _saving = false;
 
   /// Sizes (empty: free size) and what the website shows.
-  VersionsDraft _versions = VersionsDraft();
+  List<ItemColour> _colours = const [];
+  final _sizeRange = TextEditingController();
 
-  /// An existing item's stock not in any version (from before versions).
-  Quantity _unplaced = Quantity.zero;
+  /// Photos in the cloud (cover first), photos waiting to go up, and the
+  /// ones taken off (removed from the cloud on save).
+  List<ItemPhoto> _photos = const [];
+  List<String> _pending = const [];
+  final _removedPhotos = <ItemPhoto>[];
   final _pattern = TextEditingController();
   final _fabric = TextEditingController();
   final _care = TextEditingController();
@@ -125,14 +135,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
         _care.text = item.care ?? '';
         _description.text = item.description ?? '';
         _showOnWebsite = item.showOnWebsite;
-        if (!mounted) return;
         _pattern.text = item.pattern ?? '';
-        final versions = await context.read<ItemRepository>().sizesOf(id);
-        _versions = VersionsDraft.of(item.colours, versions);
-        if (versions.isNotEmpty) {
-          _unplaced =
-              item.stock - versions.fold(Quantity.zero, (t, v) => t + v.stock);
-        }
+        _colours = item.colours;
+        _sizeRange.text = item.sizeRange ?? '';
+        _photos = item.photos;
+        _pending = item.pendingPhotos;
       }
     }
     if (mounted) setState(() => _loading = false);
@@ -159,7 +166,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
       c.dispose();
     }
     _pattern.dispose();
-    _versions.dispose();
+    _sizeRange.dispose();
     super.dispose();
   }
 
@@ -173,10 +180,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
     if (picked != null) setState(() => _categoryId = picked.id);
   }
 
-  Future<void> _photo() async {
+  /// Adds photos (camera, or several from the gallery): shrunk for the
+  /// website and kept in the app until they've gone up.
+  Future<void> _addPhotos() async {
     final l10n = AppLocalizations.of(context);
     final repo = context.read<ItemRepository>();
-    final choice = await showModalBottomSheet<Object>(
+    final source = await showModalBottomSheet<ImageSource>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -189,28 +198,31 @@ class _ItemFormPageState extends State<ItemFormPage> {
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
+              key: const Key('photosFromGallery'),
               leading: const Icon(Icons.photo_library_outlined),
-              title: Text(l10n.logoFromGallery),
+              title: Text(l10n.photosFromGallery),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
-            if (_imagePath != null)
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: Text(l10n.itemPhotoRemove),
-                onTap: () => Navigator.pop(context, 'remove'),
-              ),
           ],
         ),
       ),
     );
-    if (choice == 'remove') {
-      setState(() => _imagePath = null);
-    } else if (choice is ImageSource) {
-      final picked = await widget.pickImage(choice);
-      if (picked != null) {
-        final stored = await repo.importImage(picked);
-        if (mounted) setState(() => _imagePath = stored);
-      }
+    if (source == null) return;
+    final picked = source == ImageSource.camera
+        ? [?await widget.pickImage(ImageSource.camera)]
+        : await widget.pickImages();
+    final stored = <String>[];
+    for (final path in picked) {
+      final small = await compute(shrinkPhoto, await File(path).readAsBytes());
+      if (small == null) continue;
+      final temp = File(
+        '${Directory.systemTemp.path}/photo_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      );
+      await temp.writeAsBytes(small, flush: true);
+      stored.add(await repo.importImage(temp.path));
+    }
+    if (stored.isNotEmpty && mounted) {
+      setState(() => _pending = [..._pending, ...stored]);
     }
   }
 
@@ -249,27 +261,28 @@ class _ItemFormPageState extends State<ItemFormPage> {
           tracksBatches: _trackStock && _tracksBatches,
           lowStock: _trackStock ? Quantity.tryParse(_lowStock.text) : null,
           categoryId: _categoryId,
-          imagePath: _imagePath,
+          // The app's own thumbnail: the first photo taken on this phone.
+          imagePath:
+              _imagePath ?? (_pending.isNotEmpty ? _pending.first : null),
           altUnit: hasAlt ? _altUnit : null,
           altUnitFactor: hasAlt ? altFactor : null,
           altUnitPrice: hasAlt ? Money.tryParse(_altPrice.text) : null,
-          colours: _versions.colours,
+          colours: _colours,
+          sizeRange: _sizeRange.text.trim(),
+          photos: _photos,
+          pendingPhotos: _pending,
           pattern: _pattern.text.trim(),
           fabric: _fabric.text.trim(),
           care: _care.text.trim(),
           description: _description.text.trim(),
           showOnWebsite: _showOnWebsite,
         );
-    final series = (await context.read<CloudService>().link())?.series;
+    final photoCloud = context.read<PhotoUploader?>();
+    final sync = context.read<SyncEngine?>();
     try {
       final saved = await items.save(item);
-      await _saveSizes(items, inventory, saved, series);
       final opening = Quantity.tryParse(_opening.text);
-      if (_isNew &&
-          _versions.isEmpty &&
-          saved.trackStock &&
-          opening != null &&
-          opening.isPositive) {
+      if (_isNew && saved.trackStock && opening != null && opening.isPositive) {
         await inventory.addStock(
           saved.id!,
           opening,
@@ -278,6 +291,11 @@ class _ItemFormPageState extends State<ItemFormPage> {
           expiry: _openingExpiry,
         );
       }
+      // Photos taken off go from the cloud; new ones go up with the sync.
+      for (final p in _removedPhotos) {
+        unawaited(photoCloud?.delete(p));
+      }
+      unawaited(sync?.syncNow());
       if (!mounted) return;
       showSnack(context, l10n.itemSaved);
       context.pop(await items.byId(saved.id!));
@@ -295,34 +313,6 @@ class _ItemFormPageState extends State<ItemFormPage> {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
-    }
-  }
-
-  /// Saves the sizes, the opening stock of new ones, and gives every
-  /// size a barcode of its own (for its label and scanning).
-  Future<void> _saveSizes(
-    ItemRepository items,
-    InventoryRepository inventory,
-    Item saved,
-    String? series,
-  ) async {
-    final hadSizes =
-        _existing != null && (await items.sizesOf(saved.id!)).isNotEmpty;
-    if (_versions.isEmpty && !hadSizes) return;
-    var sizes = await items.saveSizes(saved.id!, _versions.toVersions());
-    if (sizes.any((s) => s.barcode == null)) {
-      sizes = await items.saveSizes(saved.id!, [
-        for (final s in sizes)
-          if (s.barcode == null)
-            s.copyWith(barcode: () => Ean.inStoreSize(s.id!, series: series))
-          else
-            s,
-      ]);
-    }
-    if (!saved.trackStock) return;
-    for (final (colour, size, q) in _versions.openingStock) {
-      final version = sizes.firstWhere((v) => v.sameAs(colour, size));
-      await inventory.addStock(saved.id!, q, opening: true, sizeId: version.id);
     }
   }
 
@@ -370,7 +360,13 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _PhotoButton(path: _imagePath, onTap: _photo),
+                      _PhotoButton(
+                        path:
+                            _imagePath ??
+                            (_pending.isNotEmpty ? _pending.first : null),
+                        url: _photos.isEmpty ? null : _photos.first.url,
+                        onTap: _addPhotos,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: TextFormField(
@@ -528,7 +524,7 @@ class _ItemFormPageState extends State<ItemFormPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (_isNew && _versions.isEmpty) ...[
+                        if (_isNew) ...[
                           Expanded(
                             child: TextFormField(
                               key: const Key('openingStockField'),
@@ -676,16 +672,42 @@ class _ItemFormPageState extends State<ItemFormPage> {
                   ],
                   const SizedBox(height: 24),
                   Card(
-                    key: const Key('versionsCard'),
+                    key: const Key('photosCard'),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: VersionsEditor(
-                        draft: _versions,
-                        onChanged: () => setState(() {}),
-                        trackStock: _trackStock,
-                        unit: _unit,
-                        itemPrice: Money.tryParse(_price.text),
-                        unplacedStock: _unplaced,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PhotosEditor(
+                            photos: _photos,
+                            pending: _pending,
+                            onAdd: _addPhotos,
+                            onRemove: (p) => setState(() {
+                              _photos = [..._photos]..remove(p);
+                              _removedPhotos.add(p);
+                            }),
+                            onRemovePending: (path) => setState(() {
+                              _pending = [..._pending]..remove(path);
+                              if (_imagePath == path) _imagePath = null;
+                            }),
+                            onMakeCover: (p) => setState(
+                              () => _photos = [
+                                p,
+                                ..._photos.where((x) => x != p),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ColoursEditor(
+                            value: _colours,
+                            onChanged: (c) => setState(() => _colours = c),
+                          ),
+                          const SizedBox(height: 16),
+                          SizeRangeField(
+                            controller: _sizeRange,
+                            onChanged: () => setState(() {}),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -775,9 +797,12 @@ class _ItemFormPageState extends State<ItemFormPage> {
 }
 
 class _PhotoButton extends StatelessWidget {
-  const _PhotoButton({required this.path, required this.onTap});
+  const _PhotoButton({required this.path, required this.onTap, this.url});
 
   final String? path;
+
+  /// The cover in the cloud, shown when there's no photo on this phone.
+  final String? url;
   final VoidCallback onTap;
 
   @override
@@ -785,7 +810,8 @@ class _PhotoButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final file = path == null ? null : File(path!);
-    final hasImage = file != null && file.existsSync();
+    final local = file != null && file.existsSync();
+    final hasImage = local || url != null;
     return Tooltip(
       message: hasImage ? l10n.itemPhoto : l10n.itemPhotoAdd,
       child: InkWell(
@@ -798,7 +824,10 @@ class _PhotoButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             color: scheme.surfaceContainerHighest,
             image: hasImage
-                ? DecorationImage(image: FileImage(file), fit: BoxFit.cover)
+                ? DecorationImage(
+                    image: local ? FileImage(file) : NetworkImage(url!),
+                    fit: BoxFit.cover,
+                  )
                 : null,
           ),
           child: hasImage

@@ -10,6 +10,7 @@ import 'package:shop_app/features/backup/domain/backup.dart';
 import 'package:shop_app/features/billing/domain/bill.dart';
 import 'package:shop_app/features/billing/domain/credit_note.dart';
 import 'package:shop_app/features/billing/presentation/bill_actions.dart';
+import 'package:shop_app/features/cloud/data/photo_store.dart';
 import 'package:shop_app/features/cloud/data/supabase_cloud_service.dart';
 import 'package:shop_app/features/cloud/data/sync_engine.dart';
 import 'package:shop_app/features/cloud/domain/cloud.dart';
@@ -48,6 +49,7 @@ class AppServices {
     required this.backup,
     this.cloud = const NoCloudService(),
     this.sync,
+    this.photos,
   });
 
   final ShopProfileRepository shopProfiles;
@@ -69,6 +71,9 @@ class AppServices {
 
   /// Syncing with the shop's other phones (`null`: no cloud in this build).
   final SyncEngine? sync;
+
+  /// Product photos to the cloud (`null`: no cloud in this build).
+  final PhotoUploader? photos;
 }
 
 class ShopApp extends StatefulWidget {
@@ -126,6 +131,7 @@ class _ShopAppState extends State<ShopApp> {
         RepositoryProvider.value(value: s.backup),
         RepositoryProvider<CloudService>.value(value: s.cloud),
         RepositoryProvider<SyncEngine?>.value(value: s.sync),
+        RepositoryProvider<PhotoUploader?>.value(value: s.photos),
       ],
       child: BlocProvider.value(
         value: _profileCubit,

@@ -27,7 +27,11 @@ mixin _$Item {
  Money? get costPrice;/// Colours it comes in (for the website and the shop's reference).
  List<ItemColour> get colours; String? get fabric;/// Washing and care, e.g. "Dry wash only".
  String? get care; String? get description;/// Print or pattern, free text ("Floral block print, half sleeves").
- String? get pattern;/// Listed on the shop's website.
+ String? get pattern;/// Sizes it comes in, in words ("S – XXL", "Free size").
+ String? get sizeRange;/// Photos in the cloud (for the website and the other phone), cover
+/// first.
+ List<ItemPhoto> get photos;/// Photos picked on this phone, waiting to upload (local files).
+ List<String> get pendingPhotos;/// Listed on the shop's website.
  bool get showOnWebsite;
 /// Create a copy of Item
 /// with the given fields replaced by the non-null parameter values.
@@ -40,20 +44,20 @@ $ItemCopyWith<Item> get copyWith => _$ItemCopyWithImpl<Item>(this as Item, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Item;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Item&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.salePrice, _this.salePrice) || other.salePrice == _this.salePrice)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.barcode, _this.barcode) || other.barcode == _this.barcode)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.mrp, _this.mrp) || other.mrp == _this.mrp)&&(identical(other.taxRate, _this.taxRate) || other.taxRate == _this.taxRate)&&(identical(other.priceIncludesTax, _this.priceIncludesTax) || other.priceIncludesTax == _this.priceIncludesTax)&&(identical(other.hsn, _this.hsn) || other.hsn == _this.hsn)&&(identical(other.trackStock, _this.trackStock) || other.trackStock == _this.trackStock)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.lowStock, _this.lowStock) || other.lowStock == _this.lowStock)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.imagePath, _this.imagePath) || other.imagePath == _this.imagePath)&&(identical(other.tracksBatches, _this.tracksBatches) || other.tracksBatches == _this.tracksBatches)&&(identical(other.altUnit, _this.altUnit) || other.altUnit == _this.altUnit)&&(identical(other.altUnitFactor, _this.altUnitFactor) || other.altUnitFactor == _this.altUnitFactor)&&(identical(other.altUnitPrice, _this.altUnitPrice) || other.altUnitPrice == _this.altUnitPrice)&&(identical(other.costPrice, _this.costPrice) || other.costPrice == _this.costPrice)&&const DeepCollectionEquality().equals(other.colours, _this.colours)&&(identical(other.fabric, _this.fabric) || other.fabric == _this.fabric)&&(identical(other.care, _this.care) || other.care == _this.care)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.pattern, _this.pattern) || other.pattern == _this.pattern)&&(identical(other.showOnWebsite, _this.showOnWebsite) || other.showOnWebsite == _this.showOnWebsite));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Item&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.salePrice, _this.salePrice) || other.salePrice == _this.salePrice)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.barcode, _this.barcode) || other.barcode == _this.barcode)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.mrp, _this.mrp) || other.mrp == _this.mrp)&&(identical(other.taxRate, _this.taxRate) || other.taxRate == _this.taxRate)&&(identical(other.priceIncludesTax, _this.priceIncludesTax) || other.priceIncludesTax == _this.priceIncludesTax)&&(identical(other.hsn, _this.hsn) || other.hsn == _this.hsn)&&(identical(other.trackStock, _this.trackStock) || other.trackStock == _this.trackStock)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.lowStock, _this.lowStock) || other.lowStock == _this.lowStock)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.imagePath, _this.imagePath) || other.imagePath == _this.imagePath)&&(identical(other.tracksBatches, _this.tracksBatches) || other.tracksBatches == _this.tracksBatches)&&(identical(other.altUnit, _this.altUnit) || other.altUnit == _this.altUnit)&&(identical(other.altUnitFactor, _this.altUnitFactor) || other.altUnitFactor == _this.altUnitFactor)&&(identical(other.altUnitPrice, _this.altUnitPrice) || other.altUnitPrice == _this.altUnitPrice)&&(identical(other.costPrice, _this.costPrice) || other.costPrice == _this.costPrice)&&const DeepCollectionEquality().equals(other.colours, _this.colours)&&(identical(other.fabric, _this.fabric) || other.fabric == _this.fabric)&&(identical(other.care, _this.care) || other.care == _this.care)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.pattern, _this.pattern) || other.pattern == _this.pattern)&&(identical(other.sizeRange, _this.sizeRange) || other.sizeRange == _this.sizeRange)&&const DeepCollectionEquality().equals(other.photos, _this.photos)&&const DeepCollectionEquality().equals(other.pendingPhotos, _this.pendingPhotos)&&(identical(other.showOnWebsite, _this.showOnWebsite) || other.showOnWebsite == _this.showOnWebsite));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Item;
-  return Object.hashAll([runtimeType,_this.name,_this.salePrice,_this.id,_this.barcode,_this.unit,_this.mrp,_this.taxRate,_this.priceIncludesTax,_this.hsn,_this.trackStock,_this.stock,_this.lowStock,_this.categoryId,_this.imagePath,_this.tracksBatches,_this.altUnit,_this.altUnitFactor,_this.altUnitPrice,_this.costPrice,const DeepCollectionEquality().hash(_this.colours),_this.fabric,_this.care,_this.description,_this.pattern,_this.showOnWebsite]);
+  return Object.hashAll([runtimeType,_this.name,_this.salePrice,_this.id,_this.barcode,_this.unit,_this.mrp,_this.taxRate,_this.priceIncludesTax,_this.hsn,_this.trackStock,_this.stock,_this.lowStock,_this.categoryId,_this.imagePath,_this.tracksBatches,_this.altUnit,_this.altUnitFactor,_this.altUnitPrice,_this.costPrice,const DeepCollectionEquality().hash(_this.colours),_this.fabric,_this.care,_this.description,_this.pattern,_this.sizeRange,const DeepCollectionEquality().hash(_this.photos),const DeepCollectionEquality().hash(_this.pendingPhotos),_this.showOnWebsite]);
 }
 
 @override
 String toString() {
   final _this = this as Item;
-  return 'Item(name: ${_this.name}, salePrice: ${_this.salePrice}, id: ${_this.id}, barcode: ${_this.barcode}, unit: ${_this.unit}, mrp: ${_this.mrp}, taxRate: ${_this.taxRate}, priceIncludesTax: ${_this.priceIncludesTax}, hsn: ${_this.hsn}, trackStock: ${_this.trackStock}, stock: ${_this.stock}, lowStock: ${_this.lowStock}, categoryId: ${_this.categoryId}, imagePath: ${_this.imagePath}, tracksBatches: ${_this.tracksBatches}, altUnit: ${_this.altUnit}, altUnitFactor: ${_this.altUnitFactor}, altUnitPrice: ${_this.altUnitPrice}, costPrice: ${_this.costPrice}, colours: ${_this.colours}, fabric: ${_this.fabric}, care: ${_this.care}, description: ${_this.description}, pattern: ${_this.pattern}, showOnWebsite: ${_this.showOnWebsite})';
+  return 'Item(name: ${_this.name}, salePrice: ${_this.salePrice}, id: ${_this.id}, barcode: ${_this.barcode}, unit: ${_this.unit}, mrp: ${_this.mrp}, taxRate: ${_this.taxRate}, priceIncludesTax: ${_this.priceIncludesTax}, hsn: ${_this.hsn}, trackStock: ${_this.trackStock}, stock: ${_this.stock}, lowStock: ${_this.lowStock}, categoryId: ${_this.categoryId}, imagePath: ${_this.imagePath}, tracksBatches: ${_this.tracksBatches}, altUnit: ${_this.altUnit}, altUnitFactor: ${_this.altUnitFactor}, altUnitPrice: ${_this.altUnitPrice}, costPrice: ${_this.costPrice}, colours: ${_this.colours}, fabric: ${_this.fabric}, care: ${_this.care}, description: ${_this.description}, pattern: ${_this.pattern}, sizeRange: ${_this.sizeRange}, photos: ${_this.photos}, pendingPhotos: ${_this.pendingPhotos}, showOnWebsite: ${_this.showOnWebsite})';
 }
 
 
@@ -64,7 +68,7 @@ abstract mixin class $ItemCopyWith<$Res>  {
   factory $ItemCopyWith(Item value, $Res Function(Item) _then) = _$ItemCopyWithImpl;
 @useResult
 $Res call({
- String name, Money salePrice, int? id, String? barcode, String unit, Money? mrp, TaxRate taxRate, bool priceIncludesTax, String? hsn, bool trackStock, Quantity stock, Quantity? lowStock, int? categoryId, String? imagePath, bool tracksBatches, String? altUnit, Quantity? altUnitFactor, Money? altUnitPrice, Money? costPrice, List<ItemColour> colours, String? fabric, String? care, String? description, String? pattern, bool showOnWebsite
+ String name, Money salePrice, int? id, String? barcode, String unit, Money? mrp, TaxRate taxRate, bool priceIncludesTax, String? hsn, bool trackStock, Quantity stock, Quantity? lowStock, int? categoryId, String? imagePath, bool tracksBatches, String? altUnit, Quantity? altUnitFactor, Money? altUnitPrice, Money? costPrice, List<ItemColour> colours, String? fabric, String? care, String? description, String? pattern, String? sizeRange, List<ItemPhoto> photos, List<String> pendingPhotos, bool showOnWebsite
 });
 
 
@@ -81,7 +85,7 @@ class _$ItemCopyWithImpl<$Res>
 
 /// Create a copy of Item
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? salePrice = null,Object? id = freezed,Object? barcode = freezed,Object? unit = null,Object? mrp = freezed,Object? taxRate = null,Object? priceIncludesTax = null,Object? hsn = freezed,Object? trackStock = null,Object? stock = null,Object? lowStock = freezed,Object? categoryId = freezed,Object? imagePath = freezed,Object? tracksBatches = null,Object? altUnit = freezed,Object? altUnitFactor = freezed,Object? altUnitPrice = freezed,Object? costPrice = freezed,Object? colours = null,Object? fabric = freezed,Object? care = freezed,Object? description = freezed,Object? pattern = freezed,Object? showOnWebsite = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? salePrice = null,Object? id = freezed,Object? barcode = freezed,Object? unit = null,Object? mrp = freezed,Object? taxRate = null,Object? priceIncludesTax = null,Object? hsn = freezed,Object? trackStock = null,Object? stock = null,Object? lowStock = freezed,Object? categoryId = freezed,Object? imagePath = freezed,Object? tracksBatches = null,Object? altUnit = freezed,Object? altUnitFactor = freezed,Object? altUnitPrice = freezed,Object? costPrice = freezed,Object? colours = null,Object? fabric = freezed,Object? care = freezed,Object? description = freezed,Object? pattern = freezed,Object? sizeRange = freezed,Object? photos = null,Object? pendingPhotos = null,Object? showOnWebsite = null,}) {
   return _then(Item(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,salePrice: null == salePrice ? _self.salePrice : salePrice // ignore: cast_nullable_to_non_nullable
@@ -107,7 +111,10 @@ as List<ItemColour>,fabric: freezed == fabric ? _self.fabric : fabric // ignore:
 as String?,care: freezed == care ? _self.care : care // ignore: cast_nullable_to_non_nullable
 as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,pattern: freezed == pattern ? _self.pattern : pattern // ignore: cast_nullable_to_non_nullable
-as String?,showOnWebsite: null == showOnWebsite ? _self.showOnWebsite : showOnWebsite // ignore: cast_nullable_to_non_nullable
+as String?,sizeRange: freezed == sizeRange ? _self.sizeRange : sizeRange // ignore: cast_nullable_to_non_nullable
+as String?,photos: null == photos ? _self.photos : photos // ignore: cast_nullable_to_non_nullable
+as List<ItemPhoto>,pendingPhotos: null == pendingPhotos ? _self.pendingPhotos : pendingPhotos // ignore: cast_nullable_to_non_nullable
+as List<String>,showOnWebsite: null == showOnWebsite ? _self.showOnWebsite : showOnWebsite // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -193,10 +200,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  Money salePrice,  int? id,  String? barcode,  String unit,  Money? mrp,  TaxRate taxRate,  bool priceIncludesTax,  String? hsn,  bool trackStock,  Quantity stock,  Quantity? lowStock,  int? categoryId,  String? imagePath,  bool tracksBatches,  String? altUnit,  Quantity? altUnitFactor,  Money? altUnitPrice,  Money? costPrice,  List<ItemColour> colours,  String? fabric,  String? care,  String? description,  String? pattern,  bool showOnWebsite)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  Money salePrice,  int? id,  String? barcode,  String unit,  Money? mrp,  TaxRate taxRate,  bool priceIncludesTax,  String? hsn,  bool trackStock,  Quantity stock,  Quantity? lowStock,  int? categoryId,  String? imagePath,  bool tracksBatches,  String? altUnit,  Quantity? altUnitFactor,  Money? altUnitPrice,  Money? costPrice,  List<ItemColour> colours,  String? fabric,  String? care,  String? description,  String? pattern,  String? sizeRange,  List<ItemPhoto> photos,  List<String> pendingPhotos,  bool showOnWebsite)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Item() when $default != null:
-return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_that.mrp,_that.taxRate,_that.priceIncludesTax,_that.hsn,_that.trackStock,_that.stock,_that.lowStock,_that.categoryId,_that.imagePath,_that.tracksBatches,_that.altUnit,_that.altUnitFactor,_that.altUnitPrice,_that.costPrice,_that.colours,_that.fabric,_that.care,_that.description,_that.pattern,_that.showOnWebsite);case _:
+return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_that.mrp,_that.taxRate,_that.priceIncludesTax,_that.hsn,_that.trackStock,_that.stock,_that.lowStock,_that.categoryId,_that.imagePath,_that.tracksBatches,_that.altUnit,_that.altUnitFactor,_that.altUnitPrice,_that.costPrice,_that.colours,_that.fabric,_that.care,_that.description,_that.pattern,_that.sizeRange,_that.photos,_that.pendingPhotos,_that.showOnWebsite);case _:
   return orElse();
 
 }
@@ -214,10 +221,10 @@ return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  Money salePrice,  int? id,  String? barcode,  String unit,  Money? mrp,  TaxRate taxRate,  bool priceIncludesTax,  String? hsn,  bool trackStock,  Quantity stock,  Quantity? lowStock,  int? categoryId,  String? imagePath,  bool tracksBatches,  String? altUnit,  Quantity? altUnitFactor,  Money? altUnitPrice,  Money? costPrice,  List<ItemColour> colours,  String? fabric,  String? care,  String? description,  String? pattern,  bool showOnWebsite)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  Money salePrice,  int? id,  String? barcode,  String unit,  Money? mrp,  TaxRate taxRate,  bool priceIncludesTax,  String? hsn,  bool trackStock,  Quantity stock,  Quantity? lowStock,  int? categoryId,  String? imagePath,  bool tracksBatches,  String? altUnit,  Quantity? altUnitFactor,  Money? altUnitPrice,  Money? costPrice,  List<ItemColour> colours,  String? fabric,  String? care,  String? description,  String? pattern,  String? sizeRange,  List<ItemPhoto> photos,  List<String> pendingPhotos,  bool showOnWebsite)  $default,) {final _that = this;
 switch (_that) {
 case _Item():
-return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_that.mrp,_that.taxRate,_that.priceIncludesTax,_that.hsn,_that.trackStock,_that.stock,_that.lowStock,_that.categoryId,_that.imagePath,_that.tracksBatches,_that.altUnit,_that.altUnitFactor,_that.altUnitPrice,_that.costPrice,_that.colours,_that.fabric,_that.care,_that.description,_that.pattern,_that.showOnWebsite);case _:
+return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_that.mrp,_that.taxRate,_that.priceIncludesTax,_that.hsn,_that.trackStock,_that.stock,_that.lowStock,_that.categoryId,_that.imagePath,_that.tracksBatches,_that.altUnit,_that.altUnitFactor,_that.altUnitPrice,_that.costPrice,_that.colours,_that.fabric,_that.care,_that.description,_that.pattern,_that.sizeRange,_that.photos,_that.pendingPhotos,_that.showOnWebsite);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -234,10 +241,10 @@ return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  Money salePrice,  int? id,  String? barcode,  String unit,  Money? mrp,  TaxRate taxRate,  bool priceIncludesTax,  String? hsn,  bool trackStock,  Quantity stock,  Quantity? lowStock,  int? categoryId,  String? imagePath,  bool tracksBatches,  String? altUnit,  Quantity? altUnitFactor,  Money? altUnitPrice,  Money? costPrice,  List<ItemColour> colours,  String? fabric,  String? care,  String? description,  String? pattern,  bool showOnWebsite)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  Money salePrice,  int? id,  String? barcode,  String unit,  Money? mrp,  TaxRate taxRate,  bool priceIncludesTax,  String? hsn,  bool trackStock,  Quantity stock,  Quantity? lowStock,  int? categoryId,  String? imagePath,  bool tracksBatches,  String? altUnit,  Quantity? altUnitFactor,  Money? altUnitPrice,  Money? costPrice,  List<ItemColour> colours,  String? fabric,  String? care,  String? description,  String? pattern,  String? sizeRange,  List<ItemPhoto> photos,  List<String> pendingPhotos,  bool showOnWebsite)?  $default,) {final _that = this;
 switch (_that) {
 case _Item() when $default != null:
-return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_that.mrp,_that.taxRate,_that.priceIncludesTax,_that.hsn,_that.trackStock,_that.stock,_that.lowStock,_that.categoryId,_that.imagePath,_that.tracksBatches,_that.altUnit,_that.altUnitFactor,_that.altUnitPrice,_that.costPrice,_that.colours,_that.fabric,_that.care,_that.description,_that.pattern,_that.showOnWebsite);case _:
+return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_that.mrp,_that.taxRate,_that.priceIncludesTax,_that.hsn,_that.trackStock,_that.stock,_that.lowStock,_that.categoryId,_that.imagePath,_that.tracksBatches,_that.altUnit,_that.altUnitFactor,_that.altUnitPrice,_that.costPrice,_that.colours,_that.fabric,_that.care,_that.description,_that.pattern,_that.sizeRange,_that.photos,_that.pendingPhotos,_that.showOnWebsite);case _:
   return null;
 
 }
@@ -249,7 +256,7 @@ return $default(_that.name,_that.salePrice,_that.id,_that.barcode,_that.unit,_th
 
 
 class _Item extends Item {
-  const _Item({required this.name, required this.salePrice, this.id, this.barcode, this.unit = 'pcs', this.mrp, this.taxRate = TaxRate.zero, this.priceIncludesTax = true, this.hsn, this.trackStock = false, this.stock = Quantity.zero, this.lowStock, this.categoryId, this.imagePath, this.tracksBatches = false, this.altUnit, this.altUnitFactor, this.altUnitPrice, this.costPrice,  List<ItemColour> colours = const <ItemColour>[], this.fabric, this.care, this.description, this.pattern, this.showOnWebsite = false}): _colours = colours,super._();
+  const _Item({required this.name, required this.salePrice, this.id, this.barcode, this.unit = 'pcs', this.mrp, this.taxRate = TaxRate.zero, this.priceIncludesTax = true, this.hsn, this.trackStock = false, this.stock = Quantity.zero, this.lowStock, this.categoryId, this.imagePath, this.tracksBatches = false, this.altUnit, this.altUnitFactor, this.altUnitPrice, this.costPrice,  List<ItemColour> colours = const <ItemColour>[], this.fabric, this.care, this.description, this.pattern, this.sizeRange,  List<ItemPhoto> photos = const <ItemPhoto>[],  List<String> pendingPhotos = const <String>[], this.showOnWebsite = false}): _colours = colours,_photos = photos,_pendingPhotos = pendingPhotos,super._();
   
 
 @override final  String name;
@@ -295,6 +302,28 @@ class _Item extends Item {
 @override final  String? description;
 /// Print or pattern, free text ("Floral block print, half sleeves").
 @override final  String? pattern;
+/// Sizes it comes in, in words ("S – XXL", "Free size").
+@override final  String? sizeRange;
+/// Photos in the cloud (for the website and the other phone), cover
+/// first.
+ final  List<ItemPhoto> _photos;
+/// Photos in the cloud (for the website and the other phone), cover
+/// first.
+@override@JsonKey() List<ItemPhoto> get photos {
+  if (_photos is EqualUnmodifiableListView) return _photos;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_photos);
+}
+
+/// Photos picked on this phone, waiting to upload (local files).
+ final  List<String> _pendingPhotos;
+/// Photos picked on this phone, waiting to upload (local files).
+@override@JsonKey() List<String> get pendingPhotos {
+  if (_pendingPhotos is EqualUnmodifiableListView) return _pendingPhotos;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_pendingPhotos);
+}
+
 /// Listed on the shop's website.
 @override@JsonKey() final  bool showOnWebsite;
 
@@ -308,18 +337,18 @@ _$ItemCopyWith<_Item> get copyWith => __$ItemCopyWithImpl<_Item>(this, _$identit
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Item&&(identical(other.name, name) || other.name == name)&&(identical(other.salePrice, salePrice) || other.salePrice == salePrice)&&(identical(other.id, id) || other.id == id)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.mrp, mrp) || other.mrp == mrp)&&(identical(other.taxRate, taxRate) || other.taxRate == taxRate)&&(identical(other.priceIncludesTax, priceIncludesTax) || other.priceIncludesTax == priceIncludesTax)&&(identical(other.hsn, hsn) || other.hsn == hsn)&&(identical(other.trackStock, trackStock) || other.trackStock == trackStock)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.lowStock, lowStock) || other.lowStock == lowStock)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.tracksBatches, tracksBatches) || other.tracksBatches == tracksBatches)&&(identical(other.altUnit, altUnit) || other.altUnit == altUnit)&&(identical(other.altUnitFactor, altUnitFactor) || other.altUnitFactor == altUnitFactor)&&(identical(other.altUnitPrice, altUnitPrice) || other.altUnitPrice == altUnitPrice)&&(identical(other.costPrice, costPrice) || other.costPrice == costPrice)&&const DeepCollectionEquality().equals(other.colours, _colours)&&(identical(other.fabric, fabric) || other.fabric == fabric)&&(identical(other.care, care) || other.care == care)&&(identical(other.description, description) || other.description == description)&&(identical(other.pattern, pattern) || other.pattern == pattern)&&(identical(other.showOnWebsite, showOnWebsite) || other.showOnWebsite == showOnWebsite));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Item&&(identical(other.name, name) || other.name == name)&&(identical(other.salePrice, salePrice) || other.salePrice == salePrice)&&(identical(other.id, id) || other.id == id)&&(identical(other.barcode, barcode) || other.barcode == barcode)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.mrp, mrp) || other.mrp == mrp)&&(identical(other.taxRate, taxRate) || other.taxRate == taxRate)&&(identical(other.priceIncludesTax, priceIncludesTax) || other.priceIncludesTax == priceIncludesTax)&&(identical(other.hsn, hsn) || other.hsn == hsn)&&(identical(other.trackStock, trackStock) || other.trackStock == trackStock)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.lowStock, lowStock) || other.lowStock == lowStock)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.imagePath, imagePath) || other.imagePath == imagePath)&&(identical(other.tracksBatches, tracksBatches) || other.tracksBatches == tracksBatches)&&(identical(other.altUnit, altUnit) || other.altUnit == altUnit)&&(identical(other.altUnitFactor, altUnitFactor) || other.altUnitFactor == altUnitFactor)&&(identical(other.altUnitPrice, altUnitPrice) || other.altUnitPrice == altUnitPrice)&&(identical(other.costPrice, costPrice) || other.costPrice == costPrice)&&const DeepCollectionEquality().equals(other.colours, _colours)&&(identical(other.fabric, fabric) || other.fabric == fabric)&&(identical(other.care, care) || other.care == care)&&(identical(other.description, description) || other.description == description)&&(identical(other.pattern, pattern) || other.pattern == pattern)&&(identical(other.sizeRange, sizeRange) || other.sizeRange == sizeRange)&&const DeepCollectionEquality().equals(other.photos, _photos)&&const DeepCollectionEquality().equals(other.pendingPhotos, _pendingPhotos)&&(identical(other.showOnWebsite, showOnWebsite) || other.showOnWebsite == showOnWebsite));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,name,salePrice,id,barcode,unit,mrp,taxRate,priceIncludesTax,hsn,trackStock,stock,lowStock,categoryId,imagePath,tracksBatches,altUnit,altUnitFactor,altUnitPrice,costPrice,const DeepCollectionEquality().hash(_colours),fabric,care,description,pattern,showOnWebsite]);
+    return Object.hashAll([runtimeType,name,salePrice,id,barcode,unit,mrp,taxRate,priceIncludesTax,hsn,trackStock,stock,lowStock,categoryId,imagePath,tracksBatches,altUnit,altUnitFactor,altUnitPrice,costPrice,const DeepCollectionEquality().hash(_colours),fabric,care,description,pattern,sizeRange,const DeepCollectionEquality().hash(_photos),const DeepCollectionEquality().hash(_pendingPhotos),showOnWebsite]);
 }
 
 @override
 String toString() {
-    return 'Item(name: $name, salePrice: $salePrice, id: $id, barcode: $barcode, unit: $unit, mrp: $mrp, taxRate: $taxRate, priceIncludesTax: $priceIncludesTax, hsn: $hsn, trackStock: $trackStock, stock: $stock, lowStock: $lowStock, categoryId: $categoryId, imagePath: $imagePath, tracksBatches: $tracksBatches, altUnit: $altUnit, altUnitFactor: $altUnitFactor, altUnitPrice: $altUnitPrice, costPrice: $costPrice, colours: $colours, fabric: $fabric, care: $care, description: $description, pattern: $pattern, showOnWebsite: $showOnWebsite)';
+    return 'Item(name: $name, salePrice: $salePrice, id: $id, barcode: $barcode, unit: $unit, mrp: $mrp, taxRate: $taxRate, priceIncludesTax: $priceIncludesTax, hsn: $hsn, trackStock: $trackStock, stock: $stock, lowStock: $lowStock, categoryId: $categoryId, imagePath: $imagePath, tracksBatches: $tracksBatches, altUnit: $altUnit, altUnitFactor: $altUnitFactor, altUnitPrice: $altUnitPrice, costPrice: $costPrice, colours: $colours, fabric: $fabric, care: $care, description: $description, pattern: $pattern, sizeRange: $sizeRange, photos: $photos, pendingPhotos: $pendingPhotos, showOnWebsite: $showOnWebsite)';
 }
 
 
@@ -330,7 +359,7 @@ abstract mixin class _$ItemCopyWith<$Res> implements $ItemCopyWith<$Res> {
   factory _$ItemCopyWith(_Item value, $Res Function(_Item) _then) = __$ItemCopyWithImpl;
 @override @useResult
 $Res call({
- String name, Money salePrice, int? id, String? barcode, String unit, Money? mrp, TaxRate taxRate, bool priceIncludesTax, String? hsn, bool trackStock, Quantity stock, Quantity? lowStock, int? categoryId, String? imagePath, bool tracksBatches, String? altUnit, Quantity? altUnitFactor, Money? altUnitPrice, Money? costPrice, List<ItemColour> colours, String? fabric, String? care, String? description, String? pattern, bool showOnWebsite
+ String name, Money salePrice, int? id, String? barcode, String unit, Money? mrp, TaxRate taxRate, bool priceIncludesTax, String? hsn, bool trackStock, Quantity stock, Quantity? lowStock, int? categoryId, String? imagePath, bool tracksBatches, String? altUnit, Quantity? altUnitFactor, Money? altUnitPrice, Money? costPrice, List<ItemColour> colours, String? fabric, String? care, String? description, String? pattern, String? sizeRange, List<ItemPhoto> photos, List<String> pendingPhotos, bool showOnWebsite
 });
 
 
@@ -347,7 +376,7 @@ class __$ItemCopyWithImpl<$Res>
 
 /// Create a copy of Item
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? salePrice = null,Object? id = freezed,Object? barcode = freezed,Object? unit = null,Object? mrp = freezed,Object? taxRate = null,Object? priceIncludesTax = null,Object? hsn = freezed,Object? trackStock = null,Object? stock = null,Object? lowStock = freezed,Object? categoryId = freezed,Object? imagePath = freezed,Object? tracksBatches = null,Object? altUnit = freezed,Object? altUnitFactor = freezed,Object? altUnitPrice = freezed,Object? costPrice = freezed,Object? colours = null,Object? fabric = freezed,Object? care = freezed,Object? description = freezed,Object? pattern = freezed,Object? showOnWebsite = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? salePrice = null,Object? id = freezed,Object? barcode = freezed,Object? unit = null,Object? mrp = freezed,Object? taxRate = null,Object? priceIncludesTax = null,Object? hsn = freezed,Object? trackStock = null,Object? stock = null,Object? lowStock = freezed,Object? categoryId = freezed,Object? imagePath = freezed,Object? tracksBatches = null,Object? altUnit = freezed,Object? altUnitFactor = freezed,Object? altUnitPrice = freezed,Object? costPrice = freezed,Object? colours = null,Object? fabric = freezed,Object? care = freezed,Object? description = freezed,Object? pattern = freezed,Object? sizeRange = freezed,Object? photos = null,Object? pendingPhotos = null,Object? showOnWebsite = null,}) {
   return _then(_Item(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,salePrice: null == salePrice ? _self.salePrice : salePrice // ignore: cast_nullable_to_non_nullable
@@ -373,7 +402,10 @@ as List<ItemColour>,fabric: freezed == fabric ? _self.fabric : fabric // ignore:
 as String?,care: freezed == care ? _self.care : care // ignore: cast_nullable_to_non_nullable
 as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,pattern: freezed == pattern ? _self.pattern : pattern // ignore: cast_nullable_to_non_nullable
-as String?,showOnWebsite: null == showOnWebsite ? _self.showOnWebsite : showOnWebsite // ignore: cast_nullable_to_non_nullable
+as String?,sizeRange: freezed == sizeRange ? _self.sizeRange : sizeRange // ignore: cast_nullable_to_non_nullable
+as String?,photos: null == photos ? _self._photos : photos // ignore: cast_nullable_to_non_nullable
+as List<ItemPhoto>,pendingPhotos: null == pendingPhotos ? _self._pendingPhotos : pendingPhotos // ignore: cast_nullable_to_non_nullable
+as List<String>,showOnWebsite: null == showOnWebsite ? _self.showOnWebsite : showOnWebsite // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

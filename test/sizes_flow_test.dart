@@ -96,85 +96,44 @@ void main() {
     expect(find.text('Print 3 labels'), findsOneWidget);
   });
 
-  testWidgets(
-    'a new product: pick colours and sizes, stock and price per version',
-    (tester) async {
-      tester.view
-        ..physicalSize = const Size(1080, 2400)
-        ..devicePixelRatio = 2.75;
-      addTearDown(tester.view.reset);
-      final h = TestHarness(shop: testShop);
-      await h.pump(tester);
-      await tester.tap(find.byKey(const Key('itemsTile')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('addItemButton')));
-      await tester.pumpAndSettle();
+  testWidgets('a new product: colours and a size range, kept with the item', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1080, 2400)
+      ..devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final h = TestHarness(shop: testShop);
+    await h.pump(tester);
+    await tester.tap(find.byKey(const Key('itemsTile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('addItemButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('itemNameField')),
+      'Floral short kurti',
+    );
+    await tester.enterText(find.byKey(const Key('itemPriceField')), '899');
 
-      await tester.enterText(
-        find.byKey(const Key('itemNameField')),
-        'Floral short kurti',
-      );
-      await tester.enterText(find.byKey(const Key('itemPriceField')), '899');
-      await scrollForm(tester, const Key('trackStockSwitch'));
-      await tester.tap(find.byKey(const Key('trackStockSwitch')));
-      await tester.pumpAndSettle();
+    await scrollForm(tester, const Key('colour-Pink'));
+    await tester.tap(find.byKey(const Key('colour-Pink')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('colour-Navy')));
+    await tester.pumpAndSettle();
+    await scrollForm(tester, const Key('sizeRange-S – XXL'));
+    await tester.tap(find.byKey(const Key('sizeRange-S – XXL')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('photosCard')), findsOneWidget);
+    await scrollForm(tester, const Key('saveItemButton'));
+    await tester.tap(find.byKey(const Key('saveItemButton')));
+    await tester.pumpAndSettle();
 
-      // Colours and a size set make the grid.
-      await scrollForm(tester, const Key('colour-Pink'));
-      await tester.tap(find.byKey(const Key('colour-Pink')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('colour-Navy')));
-      await tester.pumpAndSettle();
-      await scrollForm(tester, const Key('sizePreset-S – XXL'));
-      await tester.tap(find.byKey(const Key('sizePreset-S – XXL')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('openingStockField')), findsNothing);
-
-      await scrollForm(tester, const Key('versionStock-Pink · M'));
-      await tester.enterText(
-        find.byKey(const Key('versionStock-Pink · M')),
-        '2',
-      );
-      await tester.enterText(
-        find.byKey(const Key('versionStock-Navy · L')),
-        '3',
-      );
-
-      // XXL costs more, in every colour: set once on its heading.
-      await scrollForm(tester, const Key('sizeHeading-XXL'));
-      await tester.tap(find.byKey(const Key('sizeHeading-XXL')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('versionPriceField')), '999');
-      await tester.tap(find.byKey(const Key('versionPriceSave')));
-      await tester.pumpAndSettle();
-
-      await scrollForm(tester, const Key('itemPatternField'));
-      await tester.enterText(
-        find.byKey(const Key('itemPatternField')),
-        'Floral block print',
-      );
-      await scrollForm(tester, const Key('saveItemButton'));
-      await tester.tap(find.byKey(const Key('saveItemButton')));
-      await tester.pumpAndSettle();
-
-      final kurti = h.items.all.single;
-      // The item's total is its versions' stock.
-      expect((await h.items.byId(kurti.id!))!.stock, const Quantity.whole(5));
-      expect(kurti.pattern, 'Floral block print');
-      expect([for (final c in kurti.colours) c.name], ['Pink', 'Navy']);
-      final versions = await h.items.sizesOf(kurti.id!);
-      expect(versions, hasLength(10));
-      expect(versions.first.label, 'Pink · S');
-      ItemSize v(String label) => versions.firstWhere((x) => x.label == label);
-      expect(v('Pink · M').stock, const Quantity.whole(2));
-      expect(v('Navy · L').stock, const Quantity.whole(3));
-      expect(v('Pink · XXL').price, const Money.rupees(999));
-      expect(v('Navy · XXL').price, const Money.rupees(999));
-      expect(v('Navy · M').price, isNull); // the product's price
-      expect(versions.every((x) => x.barcode != null), isTrue);
-      expect(v('Pink · S').colourHex, isNotNull);
-    },
-  );
+    final kurti = h.items.all.single;
+    expect([for (final c in kurti.colours) c.name], ['Pink', 'Navy']);
+    expect(kurti.sizeRange, 'S – XXL');
+    // No versions are made: one stock, as before.
+    expect(await h.items.sizesOf(kurti.id!), isEmpty);
+  });
 
   testWidgets('billing a colour + size product: colour first, then size', (
     tester,

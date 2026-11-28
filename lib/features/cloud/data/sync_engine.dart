@@ -52,7 +52,12 @@ class SyncEngine {
     this._link, {
     this._clock = DateTime.now,
     this.pageSize = 500,
+    this.beforeSync,
   });
+
+  /// Runs first on every sync (photos go up here); its failure doesn't
+  /// stop the records syncing.
+  final Future<void> Function()? beforeSync;
 
   final AppDatabase _db;
   final SyncRemote _remote;
@@ -92,6 +97,11 @@ class SyncEngine {
     final link = await _link();
     if (link == null) return;
     status.value = status.value.copyWith(running: true);
+    try {
+      await beforeSync?.call();
+    } on Object catch (e) {
+      debugPrint('Before sync: $e');
+    }
     try {
       await _push(link);
       await _pull(link);

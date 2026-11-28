@@ -37,7 +37,7 @@ const syncTables = <SyncTable>[
   SyncTable(
     'items',
     refs: {'category_id': 'categories'},
-    localOnly: {'stock_milli', 'image_path'},
+    localOnly: {'stock_milli', 'image_path', 'pending_photos'},
   ),
   SyncTable(
     'item_sizes',

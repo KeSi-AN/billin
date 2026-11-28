@@ -1234,6 +1234,60 @@ abstract class AppLocalizations {
   /// **'Sold out'**
   String get sizeSoldOut;
 
+  /// No description provided for @photosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photosTitle;
+
+  /// No description provided for @photosHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The first is the cover. They go to the website when there\'s internet.'**
+  String get photosHelp;
+
+  /// No description provided for @photosAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get photosAdd;
+
+  /// No description provided for @photosFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery (several at once)'**
+  String get photosFromGallery;
+
+  /// No description provided for @photoCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get photoCover;
+
+  /// No description provided for @photoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get photoWaiting;
+
+  /// No description provided for @photoMakeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it the cover'**
+  String get photoMakeCover;
+
+  /// No description provided for @sizeRangeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Sizes'**
+  String get sizeRangeField;
+
+  /// No description provided for @sizeRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. S – XXL'**
+  String get sizeRangeHint;
+
   /// No description provided for @versionsTitle.
   ///
   /// In en, this message translates to:

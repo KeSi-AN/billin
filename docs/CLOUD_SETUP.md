@@ -47,3 +47,11 @@ Then tell Claude "cloud setup done". Don't send the client secret or the databas
 Phone → Settings → **Account & sync** → **Sign in with Google** → pick your account →
 **Create "Sadiya Fashion" in the cloud** (first phone) or **Use on this phone** (other phones).
 From then on this phone numbers bills INV-A/…, the next phone INV-B/…, and so on.
+
+## 5. Turn on product photos (1 min)
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Open `supabase/migrations/0003_item_photos.sql` from this repo, copy **all** of it, paste, press **Run**.
+3. It should say *Success. No rows returned.* (Running it again is harmless.)
+
+Photos are shrunk on the phone to about 200 KB each, so the free plan's 1 GB of storage holds thousands. The free plan never charges: if it were ever full, uploads would simply wait.

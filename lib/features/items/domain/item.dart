@@ -73,6 +73,16 @@ abstract class Item with _$Item {
     /// Print or pattern, free text ("Floral block print, half sleeves").
     String? pattern,
 
+    /// Sizes it comes in, in words ("S – XXL", "Free size").
+    String? sizeRange,
+
+    /// Photos in the cloud (for the website and the other phone), cover
+    /// first.
+    @Default(<ItemPhoto>[]) List<ItemPhoto> photos,
+
+    /// Photos picked on this phone, waiting to upload (local files).
+    @Default(<String>[]) List<String> pendingPhotos,
+
     /// Listed on the shop's website.
     @Default(false) bool showOnWebsite,
   }) = _Item;
@@ -232,6 +242,42 @@ class ItemSize {
     stock,
     isActive,
   );
+}
+
+/// A product photo in the cloud: its public [url] (what the website
+/// shows) and its [path] in storage (to delete it).
+@immutable
+class ItemPhoto {
+  const ItemPhoto({required this.url, required this.path});
+
+  final String url;
+  final String path;
+
+  Map<String, Object?> toJson() => {'url': url, 'path': path};
+
+  /// The `photos` column: `[{"url": "...", "path": "..."}]`, or `null`.
+  static String? encodeList(List<ItemPhoto> photos) =>
+      photos.isEmpty ? null : jsonEncode([for (final p in photos) p.toJson()]);
+
+  static List<ItemPhoto> decodeList(String? json) {
+    if (json == null || json.trim().isEmpty) return const [];
+    try {
+      return [
+        for (final p in jsonDecode(json) as List)
+          if (p is Map && p['url'] is String && p['path'] is String)
+            ItemPhoto(url: p['url'] as String, path: p['path'] as String),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ItemPhoto && other.url == url && other.path == path;
+
+  @override
+  int get hashCode => Object.hash(url, path);
 }
 
 /// What a scanned code is: an item, or one size of an item.

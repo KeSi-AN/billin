@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -226,6 +226,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.items, schema.items.pattern);
         await m.addColumn(schema.itemSizes, schema.itemSizes.colour);
         await m.addColumn(schema.itemSizes, schema.itemSizes.colourHex);
+      },
+      // Build 0.7.2: a size range in words and photos for the website.
+      from11To12: (m, schema) async {
+        for (final c in [
+          schema.items.sizeRange,
+          schema.items.photos,
+          schema.items.pendingPhotos,
+        ]) {
+          await m.addColumn(schema.items, c);
+        }
       },
     ),
     beforeOpen: (details) async {

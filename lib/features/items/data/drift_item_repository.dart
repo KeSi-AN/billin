@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -138,6 +139,11 @@ class DriftItemRepository implements ItemRepository {
       care: Value(_blankToNull(item.care)),
       description: Value(_blankToNull(item.description)),
       pattern: Value(_blankToNull(item.pattern)),
+      sizeRange: Value(_blankToNull(item.sizeRange)),
+      photos: Value(ItemPhoto.encodeList(item.photos)),
+      pendingPhotos: Value(
+        item.pendingPhotos.isEmpty ? null : jsonEncode(item.pendingPhotos),
+      ),
       showOnWebsite: Value(item.showOnWebsite),
       // stockMilli is deliberately absent: only the stock ledger writes it.
       updatedAt: Value(now),
@@ -209,6 +215,9 @@ class DriftItemRepository implements ItemRepository {
     care: r.care,
     description: r.description,
     pattern: r.pattern,
+    sizeRange: r.sizeRange,
+    photos: ItemPhoto.decodeList(r.photos),
+    pendingPhotos: _paths(r.pendingPhotos),
     showOnWebsite: r.showOnWebsite,
   );
 
@@ -350,6 +359,15 @@ class DriftItemRepository implements ItemRepository {
       item: toDomain(row.readTable(_items)),
       size: _size(row.readTable(_db.itemSizes)),
     );
+  }
+
+  static List<String> _paths(String? json) {
+    if (json == null) return const [];
+    try {
+      return (jsonDecode(json) as List).cast<String>();
+    } on Object {
+      return const [];
+    }
   }
 
   static String? _blankToNull(String? v) {

@@ -656,6 +656,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sizeSoldOut => 'Sold out';
 
   @override
+  String get photosTitle => 'Photos';
+
+  @override
+  String get photosHelp =>
+      'The first is the cover. They go to the website when there\'s internet.';
+
+  @override
+  String get photosAdd => 'Add photos';
+
+  @override
+  String get photosFromGallery => 'Choose from gallery (several at once)';
+
+  @override
+  String get photoCover => 'Cover';
+
+  @override
+  String get photoWaiting => 'Waiting';
+
+  @override
+  String get photoMakeCover => 'Make it the cover';
+
+  @override
+  String get sizeRangeField => 'Sizes';
+
+  @override
+  String get sizeRangeHint => 'e.g. S – XXL';
+
+  @override
   String get versionsTitle => 'Colours and sizes';
 
   @override

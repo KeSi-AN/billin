@@ -30,7 +30,22 @@ Added in database v10 / v11:
 | `pattern` | string or null | print / pattern, free text, e.g. "Floral block print, half sleeves" (v11) |
 | `show_on_website` | 0 / 1 | listed on the website |
 
-Photos aren't synced yet (`image_path` stays on the phone).
+Added in database v12:
+
+| key | type | meaning |
+|---|---|---|
+| `size_range` | string or null | sizes in words, e.g. "S – XXL", "S – XXXL", "Free size" |
+| `photos` | JSON **string** or null | `"[{\"url\":\"https://…/storage/v1/object/public/item-photos/<shop>/<name>.jpg\",\"path\":\"<shop>/<name>.jpg\"}]"`, cover first |
+
+`url` is a public link (bucket `item-photos`, see
+`supabase/migrations/0003_item_photos.sql`); photos are JPEGs of at most
+1600 px on the long side. `image_path` and `pending_photos` stay on the
+phone.
+
+**Current plan (Nov 2026):** the shop shows the colours available
+(`colours`) and the size range in words (`size_range`), not stock per
+colour or size. Versions (`item_sizes`) are kept in the format below but
+the app no longer offers them, so treat a product as one stock.
 
 ## `tbl = 'item_sizes'` (versions: colour and/or size)
 

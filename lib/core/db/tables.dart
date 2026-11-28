@@ -98,6 +98,17 @@ class Items extends Table {
   /// Print or pattern, free text ("Floral block print, half sleeves").
   TextColumn get pattern => text().nullable()();
 
+  /// Sizes it comes in, as one line ("S – XXL", "Free size").
+  TextColumn get sizeRange => text().nullable()();
+
+  /// Photos in the cloud, cover first: a JSON list of
+  /// {"url": public link, "path": storage path}.
+  TextColumn get photos => text().nullable()();
+
+  /// Photos taken on this phone still waiting to go up: a JSON list of
+  /// local file paths (stays on the phone).
+  TextColumn get pendingPhotos => text().nullable()();
+
   /// Listed on the shop's website.
   BoolColumn get showOnWebsite =>
       boolean().withDefault(const Constant(false))();
