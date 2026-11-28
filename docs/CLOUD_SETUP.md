@@ -55,3 +55,9 @@ From then on this phone numbers bills INV-A/…, the next phone INV-B/…, and s
 3. It should say *Success. No rows returned.* (Running it again is harmless.)
 
 Photos are shrunk on the phone to about 200 KB each, so the free plan's 1 GB of storage holds thousands. The free plan never charges: if it were ever full, uploads would simply wait.
+
+## 6. Let the website read the products (1 min)
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Open `supabase/migrations/0004_website_read.sql` from this repo, copy **all** of it, paste, press **Run**.
+3. It should say *Success. No rows returned.* (Running it again is harmless; if you already ran `grant select on public.sync_rows to service_role;` by hand, it's done.)

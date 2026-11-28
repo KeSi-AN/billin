@@ -14,6 +14,17 @@ General rules:
 - Keys are only ever added, never renamed or removed. Items saved before
   a key existed don't have it: treat a missing key as `null` (or `0`).
 
+Key names are the phone's column names, unchanged: a link keeps its
+column's name (`item_id`, `category_id`, `parent_id`) and holds the
+other record's uid; there are no `*_uid` or `qty` keys.
+
+When an item first goes up from a phone at v12 or later, it carries every
+v10–v12 key, so `show_on_website` is then `0` unless the user switched it
+on. Upgrading doesn't re-send anything: an item goes up again only when it
+is added or edited (stock changes don't re-send it). A phone still on an
+older build sends items without these keys, and its copy replaces the
+whole `data`, so upgrade every phone together.
+
 ## `tbl = 'items'` (products)
 
 Existing keys include `name`, `sale_price_paise`, `mrp_paise`,
