@@ -407,6 +407,40 @@ void main() {
         expect(tax, line.tax, reason: 'run $run');
       }
     });
+
+    test(
+      'cancelling after a part return puts back only what is still out',
+      () async {
+        final saree = await tracked('Pattu saree', priceRupees: 1000);
+        await inventory.addStock(saree.id!, const Quantity.whole(5));
+        final customer = await parties.save(
+          const Party(name: 'Asha'),
+        );
+        final bill = await bills.create(
+          BillDraft(
+            partyId: customer.id,
+            paymentMode: PaymentMode.credit,
+            lines: [
+              DraftLine(
+                itemId: saree.id,
+                name: 'Pattu saree',
+                unitPrice: const Money.rupees(1000),
+                quantity: const Quantity.whole(2),
+              ),
+            ],
+          ),
+        );
+        expect(await stockOf(saree), const Quantity.whole(3));
+        await returns.returnItems(bill.id, [
+          (billLineId: bill.lines.single.id!, quantity: Quantity.one),
+        ]);
+        expect(await stockOf(saree), const Quantity.whole(4));
+
+        await bills.cancel(bill.id);
+        expect(await stockOf(saree), const Quantity.whole(5));
+        expect((await parties.byId(customer.id!))!.balance, Money.zero);
+      },
+    );
   });
 
   test('expenses: add, list by date, delete', () async {

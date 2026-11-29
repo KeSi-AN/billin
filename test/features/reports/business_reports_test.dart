@@ -123,6 +123,39 @@ Money amount(ReportDoc doc, String label) =>
 void main() {
   setUpAll(initDateFormatting);
 
+  test('a bill cancelled after a part return counts for nothing', () async {
+    final h = TestHarness(shop: testShop);
+    final saree = await h.items.save(
+      const Item(name: 'Pattu saree', salePrice: Money.rupees(1000)),
+    );
+    final bill = await h.bills.create(
+      BillDraft(
+        lines: [
+          DraftLine(
+            itemId: saree.id,
+            name: saree.name,
+            unitPrice: saree.salePrice,
+            quantity: const Quantity.whole(2),
+          ),
+        ],
+      ),
+    );
+    await h.returns.returnItems(bill.id, [
+      (billLineId: bill.lines.single.id!, quantity: Quantity.one),
+    ]);
+    await h.bills.cancel(bill.id);
+    final input = await ReportLoader(
+      shopProfiles: h.shopProfiles,
+      bills: h.bills,
+      returns: h.returns,
+      purchases: h.purchases,
+      expenses: h.expenses,
+    ).load(DateTime(2026, 11), DateTime(2027));
+    final doc = BusinessReports(input, l10n).sales();
+    expect(amount(doc, l10n.rpReturns), Money.zero);
+    expect(amount(doc, l10n.rpNetSales), Money.zero);
+  });
+
   test('sales: counts completed bills, takes returns off', () async {
     final doc = (await tradingDay()).sales();
     expect(summary(doc, l10n.rpBills), 2);

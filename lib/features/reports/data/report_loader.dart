@@ -32,15 +32,21 @@ class ReportLoader {
   Future<ReportInput> load(DateTime from, DateTime to) async {
     final shop = (await shopProfiles.load())!;
     final periodBills = await bills.billsBetween(from, to);
-    final notes = await returns.between(from, to);
+    final allNotes = await returns.between(from, to);
     final byId = {for (final b in periodBills) b.id: b};
     // A return this month may be against a bill from an earlier month.
-    for (final n in notes) {
+    for (final n in allNotes) {
       if (!byId.containsKey(n.billId)) {
         final bill = await bills.byId(n.billId);
         if (bill != null) byId[n.billId] = bill;
       }
     }
+    // A bill cancelled after a part return counts for nothing: its sale is
+    // left out, so its returns must be too (or they'd come off twice).
+    final notes = [
+      for (final n in allNotes)
+        if (byId[n.billId] case final b? when !b.isCancelled) n,
+    ];
     return ReportInput(
       shop: shop,
       from: from,

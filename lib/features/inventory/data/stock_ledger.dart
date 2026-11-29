@@ -157,16 +157,21 @@ class StockLedger {
     }
   }
 
-  /// Puts back everything a bill took out, batch by batch.
+  /// Puts back everything a bill took out, batch by batch, less what
+  /// returns against it already brought back (2 sold, 1 returned: cancelling
+  /// puts back only 1 more).
   Future<void> reverseBill(int billId) async {
-    final sales =
+    final moves =
         await (_db.select(_db.stockMovements)..where(
               (m) =>
                   m.billId.equals(billId) &
-                  m.type.equals(MovementType.sale.name),
+                  m.type.isIn([
+                    MovementType.sale.name,
+                    MovementType.salesReturn.name,
+                  ]),
             ))
             .get();
-    for (final m in sales) {
+    for (final m in moves) {
       await post(
         itemId: m.itemId,
         quantityMilli: -m.quantityMilli,
