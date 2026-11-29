@@ -7,6 +7,7 @@ import 'package:shop_app/core/money/rounding.dart';
 import 'package:shop_app/core/widgets/form_fields.dart';
 import 'package:shop_app/features/billing/domain/bill.dart';
 import 'package:shop_app/features/billing/domain/credit_note.dart';
+import 'package:shop_app/features/billing/presentation/billing_cubit.dart';
 import 'package:shop_app/features/billing/presentation/payment_mode_label.dart';
 import 'package:shop_app/l10n/gen/app_localizations.dart';
 
@@ -24,10 +25,25 @@ Future<CreditNote?> showReturnSheet(BuildContext context, Bill bill) =>
       ),
     );
 
+/// Choose what is coming back from [bill] in an exchange. Saves nothing:
+/// returns the choice for the new bill, or `null` if dismissed.
+Future<ExchangeStart?> showExchangeSheet(BuildContext context, Bill bill) =>
+    showModalBottomSheet<ExchangeStart>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => RepositoryProvider.value(
+        value: context.read<ReturnsRepository>(),
+        child: _ReturnSheet(bill: bill, exchange: true),
+      ),
+    );
+
 class _ReturnSheet extends StatefulWidget {
-  const _ReturnSheet({required this.bill});
+  const _ReturnSheet({required this.bill, this.exchange = false});
 
   final Bill bill;
+  final bool exchange;
 
   @override
   State<_ReturnSheet> createState() => _ReturnSheetState();
@@ -89,6 +105,16 @@ class _ReturnSheetState extends State<_ReturnSheet> {
         (billLineId: _lines[i].id!, quantity: _parsed(i)!),
   ];
 
+  void _next() => Navigator.pop(
+    context,
+    ExchangeStart(
+      from: widget.bill,
+      lines: _selection,
+      credit: _estimate,
+      reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
+    ),
+  );
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     setState(() => _saving = true);
@@ -131,10 +157,19 @@ class _ReturnSheetState extends State<_ReturnSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.returnTitle(bill.invoiceNo), style: text.titleLarge),
+            Text(
+              widget.exchange
+                  ? l10n.exchangeTitle(bill.invoiceNo)
+                  : l10n.returnTitle(bill.invoiceNo),
+              style: text.titleLarge,
+            ),
             const SizedBox(height: 4),
             Text(
-              _lines.isEmpty ? l10n.returnNothingLeft : l10n.returnChooseQty,
+              _lines.isEmpty
+                  ? l10n.returnNothingLeft
+                  : widget.exchange
+                  ? l10n.exchangeChooseQty
+                  : l10n.returnChooseQty,
               style: text.bodyMedium,
             ),
             const SizedBox(height: 12),
@@ -192,7 +227,21 @@ class _ReturnSheetState extends State<_ReturnSheet> {
                   ],
                 ),
               ),
-            if (_lines.isNotEmpty) ...[
+            if (_lines.isNotEmpty && widget.exchange) ...[
+              TextField(
+                controller: _reason,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: l10n.returnReason),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                key: const Key('exchangeNextButton'),
+                icon: const Icon(Icons.arrow_forward),
+                onPressed: !allValid || _selection.isEmpty ? null : _next,
+                label: Text(l10n.exchangeNext(estimate.format())),
+              ),
+            ],
+            if (_lines.isNotEmpty && !widget.exchange) ...[
               Text(l10n.returnRefund, style: text.labelLarge),
               const SizedBox(height: 8),
               SegmentedButton<PaymentMode>(

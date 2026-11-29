@@ -48,6 +48,7 @@ class CreditNote {
     required this.total,
     required this.refundMode,
     this.reason,
+    this.exchangeBillId,
   });
 
   final int id;
@@ -66,6 +67,11 @@ class CreditNote {
   /// back.
   final PaymentMode refundMode;
   final String? reason;
+
+  /// An exchange: the new bill this return paid towards.
+  final int? exchangeBillId;
+
+  bool get isExchange => exchangeBillId != null;
 }
 
 class ReturnTooLargeException implements Exception {
@@ -85,6 +91,18 @@ abstract interface class ReturnsRepository {
     int billId,
     List<ReturnLine> lines, {
     PaymentMode refundMode = PaymentMode.cash,
+    String? reason,
+  });
+
+  /// An exchange in one go: makes the new bill [draft] and returns [lines]
+  /// of bill [fromBillId] against it. The return's credit goes back the
+  /// way the new bill is paid, so the customer pays (or gets back) only
+  /// the difference; it comes off the dues instead when the old bill was
+  /// on credit, or the new one is.
+  Future<(Bill, CreditNote)> exchange(
+    int fromBillId,
+    List<ReturnLine> lines,
+    BillDraft draft, {
     String? reason,
   });
 

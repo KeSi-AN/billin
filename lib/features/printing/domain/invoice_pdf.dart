@@ -345,6 +345,17 @@ class InvoicePdf {
                       '$rupee ${money(bill.grandTotal)}',
                       strong: true,
                     ),
+                    if (bill.exchangeCredit.isPositive) ...[
+                      totalRow(
+                        'Exchange (${bill.exchangeFrom})',
+                        '-${money(bill.exchangeCredit)}',
+                      ),
+                      totalRow(
+                        bill.toPay.isNegative ? 'Given back' : 'Paid',
+                        '$rupee ${money(bill.toPay.isNegative ? -bill.toPay : bill.toPay)}',
+                        strong: true,
+                      ),
+                    ],
                     if (bill.due.isPositive && !bill.isCancelled) ...[
                       totalRow('Paid', money(bill.paid)),
                       totalRow(

@@ -56,6 +56,46 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   bool _customerMissing = false;
   bool _saving = false;
 
+  /// Set when this bill is the new half of an exchange.
+  ExchangeStart? get _exchange => context.read<BillingCubit>().exchange;
+
+  /// The exchange credit paid towards this bill at the counter. Zero when
+  /// it goes on the dues instead (old bill on credit, or this one is).
+  Money get _counterCredit {
+    final ex = _exchange;
+    return ex == null || ex.offDues || _mode == PaymentMode.credit
+        ? Money.zero
+        : ex.credit;
+  }
+
+  /// Credit for the goods coming back that goes on this bill's customer's
+  /// account (this bill is on credit and the old one wasn't).
+  Money get _duesCredit {
+    final ex = _exchange;
+    return ex != null && !ex.offDues && _mode == PaymentMode.credit
+        ? ex.credit
+        : Money.zero;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // An exchange: same customer as the old bill.
+    final from = _exchange?.from;
+    if (from?.partyId case final id?) {
+      unawaited(
+        context.read<PartyRepository>().byId(id).then((p) {
+          if (p != null && mounted && _customer == null) _choose(p);
+        }),
+      );
+    } else if (from?.customerPhone case final phone?) {
+      _customerSearch.text = phone;
+      _newCustomerOther.text = from?.customerName ?? '';
+    } else if (from?.customerName case final name?) {
+      _customerSearch.text = name;
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [
@@ -206,8 +246,10 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final totals = context.read<BillingCubit>().preview(_billDiscount);
+    final ex = _exchange;
+    final toPay = totals.grandTotal - _counterCredit;
     final cash = Money.tryParse(_cashReceived.text);
-    final change = cash == null ? null : cash - totals.grandTotal;
+    final change = cash == null ? null : cash - toPay;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -220,6 +262,33 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
             Text(l10n.checkoutTitle, style: text.titleLarge),
             const SizedBox(height: 12),
             TotalsTable(totals: totals, interState: _interState),
+            if (ex != null) ...[
+              const SizedBox(height: 8),
+              if (ex.offDues)
+                Text(
+                  l10n.exchangeOffDues(
+                    ex.credit.format(),
+                    ex.from.customerName ?? '',
+                  ),
+                  key: const Key('exchangeOffDues'),
+                  style: text.bodyMedium,
+                )
+              else ...[
+                _AmountRow(
+                  label: l10n.exchangeCredit(ex.from.invoiceNo),
+                  amount: -ex.credit,
+                ),
+                if (_mode != PaymentMode.credit)
+                  _AmountRow(
+                    key: const Key('exchangeToPay'),
+                    label: toPay.isNegative
+                        ? l10n.exchangeGiveBack
+                        : l10n.exchangeToPay,
+                    amount: toPay.isNegative ? -toPay : toPay,
+                    strong: true,
+                  ),
+              ],
+            ],
             const Divider(height: 24),
             DiscountField(
               key: const Key('billDiscountField'),
@@ -272,6 +341,9 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 helperText: () {
                   final paid = Money.tryParse(_paidNow.text) ?? Money.zero;
                   final due = totals.grandTotal - paid;
+                  if (_duesCredit.isPositive) {
+                    return l10n.exchangeDueAfter((due - _duesCredit).format());
+                  }
                   return due.isPositive
                       ? l10n.checkoutDueAfter(due.format())
                       : l10n.checkoutPaidNowHelp;
@@ -391,11 +463,43 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
               child: Text(
                 _saving
                     ? l10n.saving
-                    : '${l10n.checkoutSave} · ${totals.grandTotal.format()}',
+                    : ex == null || _mode == PaymentMode.credit
+                    ? '${l10n.checkoutSave} · ${totals.grandTotal.format()}'
+                    : toPay.isNegative
+                    ? l10n.exchangeSaveGiveBack((-toPay).format())
+                    : l10n.exchangeSaveToPay(toPay.format()),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AmountRow extends StatelessWidget {
+  const _AmountRow({
+    required this.label,
+    required this.amount,
+    this.strong = false,
+    super.key,
+  });
+
+  final String label;
+  final Money amount;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final style = strong ? text.titleLarge : text.bodyMedium;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(amount.format(), style: style),
+        ],
       ),
     );
   }

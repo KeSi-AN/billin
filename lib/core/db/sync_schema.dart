@@ -69,7 +69,10 @@ const syncTables = <SyncTable>[
     },
   ),
   SyncTable('expenses'),
-  SyncTable('credit_notes', refs: {'bill_id': 'bills'}),
+  SyncTable(
+    'credit_notes',
+    refs: {'bill_id': 'bills', 'exchange_bill_id': 'bills'},
+  ),
   SyncTable(
     'credit_note_lines',
     refs: {'credit_note_id': 'credit_notes', 'bill_line_id': 'bill_lines'},

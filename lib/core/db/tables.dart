@@ -530,6 +530,10 @@ class CreditNotes extends Table {
   /// (taken off the customer's dues).
   TextColumn get refundMode => text()();
 
+  /// An exchange: the new bill this return paid towards (its credit went
+  /// back the way that bill was paid). Null for a plain return.
+  IntColumn get exchangeBillId => integer().nullable().references(Bills, #id)();
+
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
     {series, fyStart, sequence},

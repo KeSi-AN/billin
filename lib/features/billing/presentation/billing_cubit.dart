@@ -7,6 +7,7 @@ import 'package:shop_app/core/money/quantity.dart';
 import 'package:shop_app/core/money/rounding.dart';
 import 'package:shop_app/features/billing/domain/bill.dart';
 import 'package:shop_app/features/billing/domain/bill_calculator.dart';
+import 'package:shop_app/features/billing/domain/credit_note.dart';
 import 'package:shop_app/features/billing/domain/tax_rate.dart';
 import 'package:shop_app/features/customers/domain/party.dart';
 import 'package:shop_app/features/inventory/domain/stock_alerts.dart';
@@ -110,6 +111,37 @@ final class CodeNotFound extends CodeResult {
   final String code;
 }
 
+/// An exchange in progress: goods coming back from [from], to be paid
+/// towards the bill being built. Nothing is saved until that bill is.
+class ExchangeStart {
+  const ExchangeStart({
+    required this.from,
+    required this.lines,
+    required this.credit,
+    this.reason,
+  });
+
+  final Bill from;
+  final List<ReturnLine> lines;
+
+  /// What the goods coming back are worth (a preview: the credit note
+  /// works out the exact amount).
+  final Money credit;
+  final String? reason;
+
+  /// The old bill was on credit: the goods come off the customer's dues,
+  /// not off this bill.
+  bool get offDues =>
+      from.paymentMode == PaymentMode.credit && from.partyId != null;
+
+  /// "Pattu saree × 1, Kurti × 2"
+  String get summary => [
+    for (final r in lines)
+      for (final l in from.lines.where((l) => l.id == r.billLineId))
+        '${l.name} × ${r.quantity.format()}',
+  ].join(', ');
+}
+
 /// The bill being built at the counter.
 class BillingCubit extends Cubit<BillingState> {
   BillingCubit({
@@ -117,6 +149,8 @@ class BillingCubit extends Cubit<BillingState> {
     required this._bills,
     required this._settings,
     this._alerts,
+    this._returns,
+    this.exchange,
   }) : super(BillingState()) {
     unawaited(_loadSettings());
   }
@@ -125,6 +159,10 @@ class BillingCubit extends Cubit<BillingState> {
   final BillRepository _bills;
   final SettingsRepository _settings;
   final StockAlerts? _alerts;
+  final ReturnsRepository? _returns;
+
+  /// Set when this bill is the new half of an exchange.
+  final ExchangeStart? exchange;
 
   Future<void> _loadSettings() async {
     final s = await _settings.load();
@@ -330,17 +368,24 @@ class BillingCubit extends Cubit<BillingState> {
       sold[l.itemId!] = (sold[l.itemId!] ?? Quantity.zero) + l.baseQuantity;
     }
 
-    final bill = await _bills.create(
-      BillDraft(
-        lines: state.lines,
-        billDiscount: billDiscount,
-        paymentMode: paymentMode,
-        customerName: customer?.name ?? _blank(customerName),
-        customerPhone: customer?.phone ?? _blank(customerPhone),
-        partyId: customer?.id,
-        paidNow: paidNow,
-      ),
+    final draft = BillDraft(
+      lines: state.lines,
+      billDiscount: billDiscount,
+      paymentMode: paymentMode,
+      customerName: customer?.name ?? _blank(customerName),
+      customerPhone: customer?.phone ?? _blank(customerPhone),
+      partyId: customer?.id,
+      paidNow: paidNow,
     );
+    final ex = exchange;
+    final bill = ex == null
+        ? await _bills.create(draft)
+        : (await _returns!.exchange(
+            ex.from.id,
+            ex.lines,
+            draft,
+            reason: ex.reason,
+          )).$1;
     clear();
 
     final crossed = [

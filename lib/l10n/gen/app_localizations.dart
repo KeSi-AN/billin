@@ -3117,6 +3117,114 @@ abstract class AppLocalizations {
   /// **'Choose how many of each item came back'**
   String get returnChooseQty;
 
+  /// No description provided for @billExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get billExchange;
+
+  /// No description provided for @exchangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange · {invoice}'**
+  String exchangeTitle(String invoice);
+
+  /// No description provided for @exchangeChooseQty.
+  ///
+  /// In en, this message translates to:
+  /// **'What is the customer bringing back? Then pick what they take instead.'**
+  String get exchangeChooseQty;
+
+  /// No description provided for @exchangeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick new items · credit {amount}'**
+  String exchangeNext(String amount);
+
+  /// No description provided for @exchangeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange for {invoice}: {items}'**
+  String exchangeBanner(String invoice, String items);
+
+  /// No description provided for @exchangeBannerCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit {amount}, taken off this bill'**
+  String exchangeBannerCredit(String amount);
+
+  /// No description provided for @exchangeOffDues.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} comes off {name}\'s dues'**
+  String exchangeOffDues(String amount, String name);
+
+  /// No description provided for @exchangeCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange credit ({invoice})'**
+  String exchangeCredit(String invoice);
+
+  /// No description provided for @exchangeToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get exchangeToPay;
+
+  /// No description provided for @exchangeGiveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'To give back'**
+  String get exchangeGiveBack;
+
+  /// No description provided for @exchangeSaveToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Save exchange · to pay {amount}'**
+  String exchangeSaveToPay(String amount);
+
+  /// No description provided for @exchangeSaveGiveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Save exchange · give back {amount}'**
+  String exchangeSaveGiveBack(String amount);
+
+  /// No description provided for @exchangeDueAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Due after this exchange: {amount}'**
+  String exchangeDueAfter(String amount);
+
+  /// No description provided for @billExchangeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange for goods back from {invoice}'**
+  String billExchangeFrom(String invoice);
+
+  /// No description provided for @billExchangePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer paid'**
+  String get billExchangePaid;
+
+  /// No description provided for @billExchangeGivenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Given back to customer'**
+  String get billExchangeGivenBack;
+
+  /// No description provided for @creditNoteExchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanged'**
+  String get creditNoteExchanged;
+
+  /// No description provided for @billCancelExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'This bill was an exchange: the goods brought back stay returned, and their {amount} becomes a refund.'**
+  String billCancelExchange(String amount);
+
   /// No description provided for @billCreditNotes.
   ///
   /// In en, this message translates to:

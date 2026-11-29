@@ -9,6 +9,7 @@ import 'package:shop_app/core/money/percent.dart';
 import 'package:shop_app/core/money/quantity.dart';
 import 'package:shop_app/core/widgets/form_fields.dart';
 import 'package:shop_app/features/billing/domain/bill.dart';
+import 'package:shop_app/features/billing/domain/credit_note.dart';
 import 'package:shop_app/features/billing/presentation/billing_cubit.dart';
 import 'package:shop_app/features/billing/presentation/checkout_sheet.dart';
 import 'package:shop_app/features/billing/presentation/line_sheets.dart';
@@ -20,7 +21,10 @@ import 'package:shop_app/features/settings/domain/app_settings.dart';
 import 'package:shop_app/l10n/gen/app_localizations.dart';
 
 class BillingPage extends StatelessWidget {
-  const BillingPage({super.key});
+  const BillingPage({this.exchange, super.key});
+
+  /// Set when this bill is what the customer takes in an exchange.
+  final ExchangeStart? exchange;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -29,6 +33,8 @@ class BillingPage extends StatelessWidget {
       bills: context.read<BillRepository>(),
       settings: context.read<SettingsRepository>(),
       alerts: context.read<StockAlerts>(),
+      returns: exchange == null ? null : context.read<ReturnsRepository>(),
+      exchange: exchange,
     ),
     child: const _BillingView(),
   );
@@ -192,7 +198,11 @@ class _BillingViewState extends State<_BillingView> {
             ScaffoldMessenger.of(context).hideCurrentSnackBar(),
         child: Scaffold(
           appBar: AppBar(
-            title: Text(l10n.billingTitle),
+            title: Text(
+              _cubit.exchange == null
+                  ? l10n.billingTitle
+                  : l10n.exchangeTitle(_cubit.exchange!.from.invoiceNo),
+            ),
             actions: [
               IconButton(
                 key: const Key('cameraScanButton'),
@@ -223,6 +233,7 @@ class _BillingViewState extends State<_BillingView> {
           ),
           body: Column(
             children: [
+              if (_cubit.exchange case final ex?) _ExchangeBanner(ex),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: TextField(
@@ -303,6 +314,37 @@ class _BillingViewState extends State<_BillingView> {
             ),
             child: _BottomBar(onQuickItem: _quickItem, onCheckout: _checkout),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What's coming back in this exchange, and where its credit goes.
+class _ExchangeBanner extends StatelessWidget {
+  const _ExchangeBanner(this.exchange);
+
+  final ExchangeStart exchange;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final from = exchange.from;
+    return Card(
+      key: const Key('exchangeBanner'),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      color: scheme.secondaryContainer,
+      child: ListTile(
+        leading: const Icon(Icons.swap_horiz),
+        title: Text(l10n.exchangeBanner(from.invoiceNo, exchange.summary)),
+        subtitle: Text(
+          exchange.offDues
+              ? l10n.exchangeOffDues(
+                  exchange.credit.format(),
+                  from.customerName ?? '',
+                )
+              : l10n.exchangeBannerCredit(exchange.credit.format()),
         ),
       ),
     );

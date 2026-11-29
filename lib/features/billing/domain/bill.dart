@@ -188,10 +188,52 @@ class Bill {
     this.interState = false,
     this.placeOfSupply,
     this.buyerGstin,
+    this.exchangeCredit = Money.zero,
+    this.exchangeFrom,
   });
 
   final int id;
   final String invoiceNo;
+
+  /// An exchange: what the goods brought back were worth, paid towards
+  /// this bill (zero when it came off the customer's dues instead).
+  final Money exchangeCredit;
+
+  /// The bill those goods came from (its invoice number).
+  final String? exchangeFrom;
+
+  bool get isExchange => exchangeFrom != null;
+
+  /// This bill as part of an exchange.
+  Bill withExchange({required Money credit, required String from}) => Bill(
+    id: id,
+    invoiceNo: invoiceNo,
+    billedAt: billedAt,
+    lines: lines,
+    itemsTotal: itemsTotal,
+    billDiscount: billDiscount,
+    taxable: taxable,
+    tax: tax,
+    roundOff: roundOff,
+    grandTotal: grandTotal,
+    paymentMode: paymentMode,
+    status: status,
+    customerName: customerName,
+    customerPhone: customerPhone,
+    cancelledAt: cancelledAt,
+    cancelReason: cancelReason,
+    partyId: partyId,
+    due: due,
+    interState: interState,
+    placeOfSupply: placeOfSupply,
+    buyerGstin: buyerGstin,
+    exchangeCredit: credit,
+    exchangeFrom: from,
+  );
+
+  /// What changed hands at the counter: the total less the exchange
+  /// credit. Negative: money went back to the customer.
+  Money get toPay => grandTotal - exchangeCredit;
   final int? partyId;
 
   /// Left to pay (credit). Zero for paid bills.

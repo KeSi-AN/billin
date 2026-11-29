@@ -3,6 +3,7 @@ import 'package:shop_app/core/db/app_database.dart';
 import 'package:shop_app/core/money/money.dart';
 import 'package:shop_app/core/money/quantity.dart';
 import 'package:shop_app/core/money/rounding.dart';
+import 'package:shop_app/features/billing/data/drift_bill_repository.dart';
 import 'package:shop_app/features/billing/domain/bill.dart';
 import 'package:shop_app/features/billing/domain/credit_note.dart';
 import 'package:shop_app/features/billing/domain/invoice_number.dart';
@@ -16,7 +17,8 @@ import 'package:shop_app/features/inventory/domain/inventory.dart';
 class DriftReturnsRepository implements ReturnsRepository {
   DriftReturnsRepository(this._db, {this._clock = DateTime.now, this._series})
     : _stock = StockLedger(_db, _clock),
-      _dues = PartyLedger(_db, _clock);
+      _dues = PartyLedger(_db, _clock),
+      _bills = DriftBillRepository(_db, clock: _clock, series: _series);
 
   final AppDatabase _db;
 
@@ -25,6 +27,7 @@ class DriftReturnsRepository implements ReturnsRepository {
   final DateTime Function() _clock;
   final StockLedger _stock;
   final PartyLedger _dues;
+  final DriftBillRepository _bills;
 
   static const prefix = 'CN';
 
@@ -35,12 +38,62 @@ class DriftReturnsRepository implements ReturnsRepository {
     PaymentMode refundMode = PaymentMode.cash,
     String? reason,
   }) async {
+    final series = await _series?.call();
+    final id = await _db.transaction(
+      () => _issue(
+        billId,
+        lines,
+        series: series,
+        refundMode: refundMode,
+        reason: reason,
+      ),
+    );
+    return (await _byId(id))!;
+  }
+
+  @override
+  Future<(Bill, CreditNote)> exchange(
+    int fromBillId,
+    List<ReturnLine> lines,
+    BillDraft draft, {
+    String? reason,
+  }) async {
+    final series = await _series?.call();
+    final ids = await _db.transaction(() async {
+      final bill = await _bills.create(draft);
+      final noteId = await _issue(
+        fromBillId,
+        lines,
+        series: series,
+        // Paid towards the new bill, the way it is paid: the customer
+        // hands over (or gets back) only the difference.
+        refundMode: draft.paymentMode,
+        reason: reason,
+        exchangeBillId: bill.id,
+        duesPartyId: draft.partyId,
+      );
+      return (bill.id, noteId);
+    });
+    return ((await _bills.byId(ids.$1))!, (await _byId(ids.$2))!);
+  }
+
+  /// Issues the credit note inside the caller's transaction; its id.
+  /// A credit bill's return comes off its customer's dues; so does one
+  /// refunded by `credit` to [duesPartyId] (or the bill's customer).
+  Future<int> _issue(
+    int billId,
+    List<ReturnLine> lines, {
+    required String? series,
+    required PaymentMode refundMode,
+    String? reason,
+    int? exchangeBillId,
+    int? duesPartyId,
+  }) async {
     final wanted = lines.where((l) => l.quantity.isPositive).toList();
     if (wanted.isEmpty) {
       throw ArgumentError.value(lines, 'lines', 'Nothing to return');
     }
-    final series = await _series?.call();
-    final id = await _db.transaction(() async {
+    {
       final bill = await (_db.select(
         _db.bills,
       )..where((b) => b.id.equals(billId))).getSingle();
@@ -93,8 +146,13 @@ class DriftReturnsRepository implements ReturnsRepository {
       final taxable = computed.fold(0, (s, c) => s + c.$3);
       final tax = computed.fold(0, (s, c) => s + c.$4);
       // Credit bills with a customer: the return comes off their dues.
-      final toDues =
-          bill.paymentMode == PaymentMode.credit.name && bill.partyId != null;
+      final duesParty =
+          bill.paymentMode == PaymentMode.credit.name && bill.partyId != null
+          ? bill.partyId
+          : (refundMode == PaymentMode.credit
+                ? duesPartyId ?? bill.partyId
+                : null);
+      final toDues = duesParty != null;
       final noteId = await _db
           .into(_db.creditNotes)
           .insert(
@@ -115,6 +173,7 @@ class DriftReturnsRepository implements ReturnsRepository {
               taxPaise: tax,
               totalPaise: taxable + tax,
               refundMode: toDues ? PaymentMode.credit.name : refundMode.name,
+              exchangeBillId: Value(exchangeBillId),
             ),
           );
 
@@ -152,17 +211,16 @@ class DriftReturnsRepository implements ReturnsRepository {
         }
       }
 
-      if (toDues) {
+      if (duesParty != null) {
         await _dues.post(
-          partyId: bill.partyId!,
+          partyId: duesParty,
           amountPaise: -(taxable + tax),
           type: EntryType.salesReturn,
           billId: billId,
         );
       }
       return noteId;
-    });
-    return (await _byId(id))!;
+    }
   }
 
   Future<(int, int)> _returnedAmounts(int billLineId) async {
@@ -230,6 +288,7 @@ class DriftReturnsRepository implements ReturnsRepository {
           tax: Money.paise(n.taxPaise),
           total: Money.paise(n.totalPaise),
           refundMode: PaymentMode.values.byName(n.refundMode),
+          exchangeBillId: n.exchangeBillId,
           lines: [
             for (final r in rows)
               () {

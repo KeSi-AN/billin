@@ -351,8 +351,16 @@ class FakeBills implements BillRepository {
   }
 
   @override
-  Future<Bill?> byId(int id) async =>
-      _bills.where((b) => b.id == id).firstOrNull;
+  Future<Bill?> byId(int id) async {
+    final bill = _bills.where((b) => b.id == id).firstOrNull;
+    final ex = exchanges[id];
+    return bill == null || ex == null
+        ? bill
+        : bill.withExchange(credit: ex.$1, from: ex.$2);
+  }
+
+  /// Exchange credit and the old bill's number, by new bill id.
+  final exchanges = <int, (Money, String)>{};
 
   @override
   Future<List<Bill>> billsBetween(DateTime from, DateTime to) async => [
@@ -929,6 +937,7 @@ class FakeReturns implements ReturnsRepository {
     List<ReturnLine> lines, {
     PaymentMode refundMode = PaymentMode.cash,
     String? reason,
+    int? exchangeBillId,
   }) async {
     final bill = (await bills.byId(billId))!;
     Money part(Money m, Quantity q, Quantity of) =>
@@ -964,9 +973,32 @@ class FakeReturns implements ReturnsRepository {
       total: out.fold(Money.zero, (s, l) => s + l.total),
       refundMode: refundMode,
       reason: (reason?.trim().isEmpty ?? true) ? null : reason!.trim(),
+      exchangeBillId: exchangeBillId,
     );
     notes.add(note);
     return note;
+  }
+
+  @override
+  Future<(Bill, CreditNote)> exchange(
+    int fromBillId,
+    List<ReturnLine> lines,
+    BillDraft draft, {
+    String? reason,
+  }) async {
+    final bill = await bills.create(draft);
+    final note = await returnItems(
+      fromBillId,
+      lines,
+      refundMode: draft.paymentMode,
+      reason: reason,
+      exchangeBillId: bill.id,
+    );
+    bills.exchanges[bill.id] = (
+      draft.paymentMode == PaymentMode.credit ? Money.zero : note.total,
+      note.invoiceNo,
+    );
+    return ((await bills.byId(bill.id))!, note);
   }
 
   @override

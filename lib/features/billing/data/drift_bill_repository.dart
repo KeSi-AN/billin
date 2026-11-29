@@ -216,7 +216,21 @@ class DriftBillRepository implements BillRepository {
               ..where((t) => t.billId.equals(id))
               ..orderBy([(t) => OrderingTerm.asc(t.position)]))
             .get();
-    return _toDomain(row, lines);
+    final bill = _toDomain(row, lines);
+    // An exchange: the return that paid towards this bill.
+    final notes = await (_db.select(_db.creditNotes).join([
+      innerJoin(_db.bills, _db.bills.id.equalsExp(_db.creditNotes.billId)),
+    ])..where(_db.creditNotes.exchangeBillId.equals(id))).get();
+    if (notes.isEmpty) return bill;
+    return bill.withExchange(
+      credit: Money.paise(
+        notes
+            .map((n) => n.readTable(_db.creditNotes))
+            .where((n) => n.refundMode != PaymentMode.credit.name)
+            .fold(0, (sum, n) => sum + n.totalPaise),
+      ),
+      from: notes.map((n) => n.readTable(_db.bills).invoiceNo).join(', '),
+    );
   }
 
   @override

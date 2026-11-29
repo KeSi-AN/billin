@@ -33,6 +33,18 @@ class _BillPageState extends State<BillPage> {
   Future<List<CreditNote>> _loadNotes() =>
       context.read<ReturnsRepository>().forBill(widget.billId);
 
+  /// Exchange: pick what comes back, then bill what goes out instead.
+  Future<void> _exchange(Bill bill) async {
+    final start = await showExchangeSheet(context, bill);
+    if (start == null || !mounted) return;
+    await context.push<void>(AppRoutes.billing, extra: start);
+    if (!mounted) return;
+    setState(() {
+      _bill = _load();
+      _notes = _loadNotes();
+    });
+  }
+
   Future<void> _return(Bill bill) async {
     final l10n = AppLocalizations.of(context);
     final note = await showReturnSheet(context, bill);
@@ -55,6 +67,10 @@ class _BillPageState extends State<BillPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(l10n.billCancelBody),
+            if (bill.exchangeCredit.isPositive) ...[
+              const SizedBox(height: 8),
+              Text(l10n.billCancelExchange(bill.exchangeCredit.format())),
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: reason,
@@ -110,14 +126,23 @@ class _BillPageState extends State<BillPage> {
               if (bill != null && !bill.isCancelled)
                 PopupMenuButton<String>(
                   key: const Key('billMenu'),
-                  onSelected: (v) =>
-                      v == 'return' ? _return(bill) : _cancel(bill),
+                  onSelected: (v) => switch (v) {
+                    'exchange' => _exchange(bill),
+                    'return' => _return(bill),
+                    _ => _cancel(bill),
+                  },
                   itemBuilder: (context) => [
-                    if (bill.lines.any((l) => l.returnable.isPositive))
+                    if (bill.lines.any((l) => l.returnable.isPositive)) ...[
+                      PopupMenuItem(
+                        key: const Key('exchangeMenuItem'),
+                        value: 'exchange',
+                        child: Text(l10n.billExchange),
+                      ),
                       PopupMenuItem(
                         value: 'return',
                         child: Text(l10n.billReturn),
                       ),
+                    ],
                     PopupMenuItem(
                       value: 'cancel',
                       child: Text(l10n.billCancel),
@@ -316,6 +341,27 @@ class _BillBody extends StatelessWidget {
           amountRow(l10n.checkoutRoundOff, bill.roundOff),
         const SizedBox(height: 4),
         amountRow(l10n.checkoutGrandTotal, bill.grandTotal, strong: true),
+        if (bill.isExchange) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.billExchangeFrom(bill.exchangeFrom!),
+            key: const Key('billExchangeFrom'),
+            style: text.labelLarge,
+          ),
+          if (bill.exchangeCredit.isPositive) ...[
+            amountRow(
+              l10n.exchangeCredit(bill.exchangeFrom!),
+              -bill.exchangeCredit,
+            ),
+            amountRow(
+              bill.toPay.isNegative
+                  ? l10n.billExchangeGivenBack
+                  : l10n.billExchangePaid,
+              bill.toPay.isNegative ? -bill.toPay : bill.toPay,
+              strong: true,
+            ),
+          ],
+        ],
         if (bill.due.isPositive && !bill.isCancelled) ...[
           amountRow(l10n.billPaid, bill.paid),
           amountRow(l10n.billDue, bill.due),
@@ -341,7 +387,10 @@ class _BillBody extends StatelessWidget {
               subtitle: Text(
                 [
                   formatDate(n.issuedAt),
-                  n.refundMode.label(l10n),
+                  if (n.isExchange)
+                    l10n.creditNoteExchanged
+                  else
+                    n.refundMode.label(l10n),
                   for (final l in n.lines) '${l.name} × ${l.quantity.format()}',
                   ?n.reason,
                 ].join(' · '),

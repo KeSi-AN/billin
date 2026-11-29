@@ -254,6 +254,76 @@ void main() {
     expect(find.text('${note.noteNo} · ₹30.00'), findsOneWidget);
   });
 
+  testWidgets('exchange: bring a saree back, take a kurti, give back change', (
+    tester,
+  ) async {
+    final h = await harness();
+    final saree = await h.items.save(
+      const Item(name: 'Pattu saree', salePrice: Money.rupees(1000)),
+    );
+    await h.items.save(
+      const Item(
+        name: 'Short kurti',
+        salePrice: Money.rupees(600),
+        barcode: '8901',
+      ),
+    );
+    final old = await h.bills.create(
+      BillDraft(
+        lines: [
+          DraftLine(
+            itemId: saree.id,
+            name: saree.name,
+            unitPrice: saree.salePrice,
+          ),
+        ],
+      ),
+    );
+    await h.pump(tester);
+    await tester.tap(find.byKey(const Key('salesTile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(old.invoiceNo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('billMenu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exchangeMenuItem')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('returnAll0')));
+    await tester.pump();
+    expect(find.text('Pick new items · credit ₹1,000.00'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('exchangeNextButton')));
+    await tester.pumpAndSettle();
+
+    // Nothing is saved until the new bill is.
+    expect(h.returns.notes, isEmpty);
+    expect(find.byKey(const Key('exchangeBanner')), findsOneWidget);
+    expect(find.textContaining('Pattu saree × 1'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('billingSearchField')), '8901');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('checkoutButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('To give back'), findsOneWidget);
+    expect(find.text('Save exchange · give back ₹400.00'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('saveBillButton')));
+    await tester.pumpAndSettle();
+
+    final note = h.returns.notes.single;
+    expect(note.billId, old.id);
+    expect(note.isExchange, isTrue);
+    expect(note.refundMode, PaymentMode.cash);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('billExchangeFrom')),
+      200,
+    );
+    expect(
+      find.text('Exchange for goods back from ${old.invoiceNo}'),
+      findsOneWidget,
+    );
+    expect(find.text('Given back to customer'), findsOneWidget);
+  });
+
   testWidgets('reports: month summary, GST payable, export for the CA', (
     tester,
   ) async {

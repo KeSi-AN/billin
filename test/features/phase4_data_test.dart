@@ -413,9 +413,7 @@ void main() {
       () async {
         final saree = await tracked('Pattu saree', priceRupees: 1000);
         await inventory.addStock(saree.id!, const Quantity.whole(5));
-        final customer = await parties.save(
-          const Party(name: 'Asha'),
-        );
+        final customer = await parties.save(const Party(name: 'Asha'));
         final bill = await bills.create(
           BillDraft(
             partyId: customer.id,
@@ -441,6 +439,101 @@ void main() {
         expect((await parties.byId(customer.id!))!.balance, Money.zero);
       },
     );
+  });
+
+  group('exchanges', () {
+    late Item saree;
+    late Item kurti;
+    setUp(() async {
+      saree = await tracked('Pattu saree', priceRupees: 1000, taxBp: 0);
+      kurti = await tracked('Short kurti', priceRupees: 600, taxBp: 0);
+      await inventory.addStock(saree.id!, const Quantity.whole(5));
+      await inventory.addStock(kurti.id!, const Quantity.whole(5));
+    });
+
+    DraftLine lineOf(Item i, [int qty = 1]) => DraftLine(
+      itemId: i.id,
+      name: i.name,
+      unitPrice: i.salePrice,
+      quantity: Quantity.whole(qty),
+    );
+
+    test('cheaper item: stock both ways, the difference goes back', () async {
+      final old = await bills.create(BillDraft(lines: [lineOf(saree)]));
+      final (bill, note) = await returns.exchange(
+        old.id,
+        [(billLineId: old.lines.single.id!, quantity: Quantity.one)],
+        BillDraft(lines: [lineOf(kurti)]),
+        reason: 'Colour',
+      );
+      expect(await stockOf(saree), const Quantity.whole(5));
+      expect(await stockOf(kurti), const Quantity.whole(4));
+      expect(note.total, const Money.rupees(1000));
+      expect(note.refundMode, PaymentMode.cash);
+      expect(note.exchangeBillId, bill.id);
+      expect(bill.grandTotal, const Money.rupees(600));
+      expect(bill.exchangeCredit, const Money.rupees(1000));
+      expect(bill.exchangeFrom, old.invoiceNo);
+      expect(bill.toPay, const Money.rupees(-400));
+      expect((await bills.byId(old.id))!.lines.single.returned, Quantity.one);
+    });
+
+    test('dearer item on UPI: the credit goes back by UPI too', () async {
+      final old = await bills.create(BillDraft(lines: [lineOf(kurti)]));
+      final (bill, note) = await returns.exchange(old.id, [
+        (billLineId: old.lines.single.id!, quantity: Quantity.one),
+      ], BillDraft(lines: [lineOf(saree)], paymentMode: PaymentMode.upi));
+      expect(note.refundMode, PaymentMode.upi);
+      expect(bill.toPay, const Money.rupees(400));
+    });
+
+    test('on credit: the difference is all that is owed', () async {
+      final asha = await parties.save(const Party(name: 'Asha'));
+      final old = await bills.create(BillDraft(lines: [lineOf(kurti)]));
+      final (bill, note) = await returns.exchange(
+        old.id,
+        [(billLineId: old.lines.single.id!, quantity: Quantity.one)],
+        BillDraft(
+          lines: [lineOf(saree)],
+          paymentMode: PaymentMode.credit,
+          partyId: asha.id,
+        ),
+      );
+      expect(note.refundMode, PaymentMode.credit);
+      expect((await parties.byId(asha.id!))!.balance, const Money.rupees(400));
+      expect(bill.exchangeCredit, Money.zero); // it came off the dues
+      expect(bill.exchangeFrom, old.invoiceNo);
+    });
+
+    test('an old credit bill: the return comes off its dues', () async {
+      final asha = await parties.save(const Party(name: 'Asha'));
+      final old = await bills.create(
+        BillDraft(
+          lines: [lineOf(saree)],
+          paymentMode: PaymentMode.credit,
+          partyId: asha.id,
+        ),
+      );
+      final (bill, note) = await returns.exchange(old.id, [
+        (billLineId: old.lines.single.id!, quantity: Quantity.one),
+      ], BillDraft(lines: [lineOf(kurti)]));
+      expect(note.refundMode, PaymentMode.credit);
+      expect((await parties.byId(asha.id!))!.balance, Money.zero);
+      expect(bill.toPay, const Money.rupees(600));
+    });
+
+    test('nothing is saved when the return fails', () async {
+      final old = await bills.create(BillDraft(lines: [lineOf(saree)]));
+      await expectLater(
+        returns.exchange(old.id, [
+          (billLineId: old.lines.single.id!, quantity: const Quantity.whole(2)),
+        ], BillDraft(lines: [lineOf(kurti)])),
+        throwsA(isA<ReturnTooLargeException>()),
+      );
+      expect(await stockOf(kurti), const Quantity.whole(5));
+      final today = await bills.billsBetween(DateTime(2026), DateTime(2027));
+      expect(today, hasLength(1));
+    });
   });
 
   test('expenses: add, list by date, delete', () async {

@@ -1212,6 +1212,107 @@
     }
   },
   "returnChooseQty": "Choose how many of each item came back",
+  "billExchange": "Exchange",
+  "exchangeTitle": "Exchange · {invoice}",
+  "@exchangeTitle": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeChooseQty": "What is the customer bringing back? Then pick what they take instead.",
+  "exchangeNext": "Pick new items · credit {amount}",
+  "@exchangeNext": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeBanner": "Exchange for {invoice}: {items}",
+  "@exchangeBanner": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeBannerCredit": "Credit {amount}, taken off this bill",
+  "@exchangeBannerCredit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeOffDues": "{amount} comes off {name}'s dues",
+  "@exchangeOffDues": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeCredit": "Exchange credit ({invoice})",
+  "@exchangeCredit": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeToPay": "To pay",
+  "exchangeGiveBack": "To give back",
+  "exchangeSaveToPay": "Save exchange · to pay {amount}",
+  "@exchangeSaveToPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeSaveGiveBack": "Save exchange · give back {amount}",
+  "@exchangeSaveGiveBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeDueAfter": "Due after this exchange: {amount}",
+  "@exchangeDueAfter": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "billExchangeFrom": "Exchange for goods back from {invoice}",
+  "@billExchangeFrom": {
+    "placeholders": {
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "billExchangePaid": "Customer paid",
+  "billExchangeGivenBack": "Given back to customer",
+  "creditNoteExchanged": "Exchanged",
+  "billCancelExchange": "This bill was an exchange: the goods brought back stay returned, and their {amount} becomes a refund.",
+  "@billCancelExchange": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "billCreditNotes": "Returns",
   "creditNoteLine": "{note} · {amount}",
   "@creditNoteLine": {

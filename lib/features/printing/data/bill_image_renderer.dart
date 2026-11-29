@@ -272,6 +272,18 @@ class BillImageRenderer {
     }
     if (extras.isNotEmpty) y += 4;
     pair('TOTAL', bill.grandTotal.format(), size: 26, bold: true);
+    if (bill.exchangeCredit.isPositive) {
+      pair(
+        'Exchange (${bill.exchangeFrom})',
+        '−${_amt(bill.exchangeCredit)}',
+        color: _muted,
+      );
+      pair(
+        bill.toPay.isNegative ? 'Given back' : 'Paid',
+        (bill.toPay.isNegative ? -bill.toPay : bill.toPay).format(),
+        bold: true,
+      );
+    }
     if (bill.due.isPositive && !bill.isCancelled) {
       pair('Paid', bill.paid.format(), color: _muted);
       pair('Balance due', bill.due.format(), bold: true);

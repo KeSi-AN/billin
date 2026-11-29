@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -236,6 +236,13 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.addColumn(schema.items, c);
         }
+      },
+      // Build 0.7.3: exchanges (a return that pays towards a new bill).
+      from12To13: (m, schema) async {
+        await m.addColumn(
+          schema.creditNotes,
+          schema.creditNotes.exchangeBillId,
+        );
       },
     ),
     beforeOpen: (details) async {

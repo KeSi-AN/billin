@@ -1813,6 +1813,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnChooseQty => 'Choose how many of each item came back';
 
   @override
+  String get billExchange => 'Exchange';
+
+  @override
+  String exchangeTitle(String invoice) {
+    return 'Exchange · $invoice';
+  }
+
+  @override
+  String get exchangeChooseQty =>
+      'What is the customer bringing back? Then pick what they take instead.';
+
+  @override
+  String exchangeNext(String amount) {
+    return 'Pick new items · credit $amount';
+  }
+
+  @override
+  String exchangeBanner(String invoice, String items) {
+    return 'Exchange for $invoice: $items';
+  }
+
+  @override
+  String exchangeBannerCredit(String amount) {
+    return 'Credit $amount, taken off this bill';
+  }
+
+  @override
+  String exchangeOffDues(String amount, String name) {
+    return '$amount comes off $name\'s dues';
+  }
+
+  @override
+  String exchangeCredit(String invoice) {
+    return 'Exchange credit ($invoice)';
+  }
+
+  @override
+  String get exchangeToPay => 'To pay';
+
+  @override
+  String get exchangeGiveBack => 'To give back';
+
+  @override
+  String exchangeSaveToPay(String amount) {
+    return 'Save exchange · to pay $amount';
+  }
+
+  @override
+  String exchangeSaveGiveBack(String amount) {
+    return 'Save exchange · give back $amount';
+  }
+
+  @override
+  String exchangeDueAfter(String amount) {
+    return 'Due after this exchange: $amount';
+  }
+
+  @override
+  String billExchangeFrom(String invoice) {
+    return 'Exchange for goods back from $invoice';
+  }
+
+  @override
+  String get billExchangePaid => 'Customer paid';
+
+  @override
+  String get billExchangeGivenBack => 'Given back to customer';
+
+  @override
+  String get creditNoteExchanged => 'Exchanged';
+
+  @override
+  String billCancelExchange(String amount) {
+    return 'This bill was an exchange: the goods brought back stay returned, and their $amount becomes a refund.';
+  }
+
+  @override
   String get billCreditNotes => 'Returns';
 
   @override

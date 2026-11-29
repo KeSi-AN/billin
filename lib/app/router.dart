@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shop_app/features/backup/presentation/backup_page.dart';
 import 'package:shop_app/features/billing/presentation/bill_page.dart';
+import 'package:shop_app/features/billing/presentation/billing_cubit.dart';
 import 'package:shop_app/features/billing/presentation/billing_page.dart';
 import 'package:shop_app/features/billing/presentation/sales_page.dart';
 import 'package:shop_app/features/cloud/presentation/account_page.dart';
@@ -123,7 +124,8 @@ GoRouter buildRouter(ShopProfileCubit profile) => GoRouter(
     ),
     GoRoute(
       path: AppRoutes.billing,
-      builder: (context, state) => const BillingPage(),
+      builder: (context, state) =>
+          BillingPage(exchange: state.extra as ExchangeStart?),
     ),
     GoRoute(
       path: AppRoutes.sales,

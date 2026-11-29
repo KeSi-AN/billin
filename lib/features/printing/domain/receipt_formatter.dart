@@ -192,6 +192,14 @@ class ReceiptFormatter {
     if (!bill.roundOff.isZero) pair('Round off:', _signed(bill.roundOff));
     rule();
     pair('TOTAL', 'Rs ${_amt(bill.grandTotal)}', bold: true, big: t.bigTotal);
+    if (bill.exchangeCredit.isPositive) {
+      pair('Exchange ${bill.exchangeFrom}:', '-${_amt(bill.exchangeCredit)}');
+      pair(
+        bill.toPay.isNegative ? 'Given back:' : 'Paid:',
+        'Rs ${_amt(bill.toPay.isNegative ? -bill.toPay : bill.toPay)}',
+        bold: true,
+      );
+    }
     if (bill.due.isPositive && !bill.isCancelled) {
       pair('Paid:', _amt(bill.paid));
       pair('Balance due:', 'Rs ${_amt(bill.due)}', bold: true);

@@ -12118,6 +12118,20 @@ class $CreditNotesTable extends CreditNotes
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _exchangeBillIdMeta = const VerificationMeta(
+    'exchangeBillId',
+  );
+  @override
+  late final GeneratedColumn<int> exchangeBillId = GeneratedColumn<int>(
+    'exchange_bill_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bills (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12133,6 +12147,7 @@ class $CreditNotesTable extends CreditNotes
     taxPaise,
     totalPaise,
     refundMode,
+    exchangeBillId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12242,6 +12257,15 @@ class $CreditNotesTable extends CreditNotes
     } else if (isInserting) {
       context.missing(_refundModeMeta);
     }
+    if (data.containsKey('exchange_bill_id')) {
+      context.handle(
+        _exchangeBillIdMeta,
+        exchangeBillId.isAcceptableOrUnknown(
+          data['exchange_bill_id']!,
+          _exchangeBillIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -12307,6 +12331,10 @@ class $CreditNotesTable extends CreditNotes
         DriftSqlType.string,
         data['${effectivePrefix}refund_mode'],
       )!,
+      exchangeBillId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}exchange_bill_id'],
+      ),
     );
   }
 
@@ -12339,6 +12367,10 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
   /// How the money went back: `cash`/`upi`/`card` refund, or `credit`
   /// (taken off the customer's dues).
   final String refundMode;
+
+  /// An exchange: the new bill this return paid towards (its credit went
+  /// back the way that bill was paid). Null for a plain return.
+  final int? exchangeBillId;
   const CreditNoteRow({
     required this.id,
     required this.series,
@@ -12353,6 +12385,7 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
     required this.taxPaise,
     required this.totalPaise,
     required this.refundMode,
+    this.exchangeBillId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12374,6 +12407,9 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
     map['tax_paise'] = Variable<int>(taxPaise);
     map['total_paise'] = Variable<int>(totalPaise);
     map['refund_mode'] = Variable<String>(refundMode);
+    if (!nullToAbsent || exchangeBillId != null) {
+      map['exchange_bill_id'] = Variable<int>(exchangeBillId);
+    }
     return map;
   }
 
@@ -12394,6 +12430,9 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
       taxPaise: Value(taxPaise),
       totalPaise: Value(totalPaise),
       refundMode: Value(refundMode),
+      exchangeBillId: exchangeBillId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exchangeBillId),
     );
   }
 
@@ -12416,6 +12455,7 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
       taxPaise: serializer.fromJson<int>(json['taxPaise']),
       totalPaise: serializer.fromJson<int>(json['totalPaise']),
       refundMode: serializer.fromJson<String>(json['refundMode']),
+      exchangeBillId: serializer.fromJson<int?>(json['exchangeBillId']),
     );
   }
   @override
@@ -12435,6 +12475,7 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
       'taxPaise': serializer.toJson<int>(taxPaise),
       'totalPaise': serializer.toJson<int>(totalPaise),
       'refundMode': serializer.toJson<String>(refundMode),
+      'exchangeBillId': serializer.toJson<int?>(exchangeBillId),
     };
   }
 
@@ -12452,6 +12493,7 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
     int? taxPaise,
     int? totalPaise,
     String? refundMode,
+    Value<int?> exchangeBillId = const Value.absent(),
   }) => CreditNoteRow(
     id: id ?? this.id,
     series: series ?? this.series,
@@ -12466,6 +12508,9 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
     taxPaise: taxPaise ?? this.taxPaise,
     totalPaise: totalPaise ?? this.totalPaise,
     refundMode: refundMode ?? this.refundMode,
+    exchangeBillId: exchangeBillId.present
+        ? exchangeBillId.value
+        : this.exchangeBillId,
   );
   CreditNoteRow copyWithCompanion(CreditNotesCompanion data) {
     return CreditNoteRow(
@@ -12488,6 +12533,9 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
       refundMode: data.refundMode.present
           ? data.refundMode.value
           : this.refundMode,
+      exchangeBillId: data.exchangeBillId.present
+          ? data.exchangeBillId.value
+          : this.exchangeBillId,
     );
   }
 
@@ -12506,7 +12554,8 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
           ..write('taxablePaise: $taxablePaise, ')
           ..write('taxPaise: $taxPaise, ')
           ..write('totalPaise: $totalPaise, ')
-          ..write('refundMode: $refundMode')
+          ..write('refundMode: $refundMode, ')
+          ..write('exchangeBillId: $exchangeBillId')
           ..write(')'))
         .toString();
   }
@@ -12526,6 +12575,7 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
     taxPaise,
     totalPaise,
     refundMode,
+    exchangeBillId,
   );
   @override
   bool operator ==(Object other) =>
@@ -12543,7 +12593,8 @@ class CreditNoteRow extends DataClass implements Insertable<CreditNoteRow> {
           other.taxablePaise == this.taxablePaise &&
           other.taxPaise == this.taxPaise &&
           other.totalPaise == this.totalPaise &&
-          other.refundMode == this.refundMode);
+          other.refundMode == this.refundMode &&
+          other.exchangeBillId == this.exchangeBillId);
 }
 
 class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
@@ -12560,6 +12611,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
   final Value<int> taxPaise;
   final Value<int> totalPaise;
   final Value<String> refundMode;
+  final Value<int?> exchangeBillId;
   const CreditNotesCompanion({
     this.id = const Value.absent(),
     this.series = const Value.absent(),
@@ -12574,6 +12626,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
     this.taxPaise = const Value.absent(),
     this.totalPaise = const Value.absent(),
     this.refundMode = const Value.absent(),
+    this.exchangeBillId = const Value.absent(),
   });
   CreditNotesCompanion.insert({
     this.id = const Value.absent(),
@@ -12589,6 +12642,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
     required int taxPaise,
     required int totalPaise,
     required String refundMode,
+    this.exchangeBillId = const Value.absent(),
   }) : noteNo = Value(noteNo),
        fyStart = Value(fyStart),
        sequence = Value(sequence),
@@ -12612,6 +12666,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
     Expression<int>? taxPaise,
     Expression<int>? totalPaise,
     Expression<String>? refundMode,
+    Expression<int>? exchangeBillId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -12627,6 +12682,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
       if (taxPaise != null) 'tax_paise': taxPaise,
       if (totalPaise != null) 'total_paise': totalPaise,
       if (refundMode != null) 'refund_mode': refundMode,
+      if (exchangeBillId != null) 'exchange_bill_id': exchangeBillId,
     });
   }
 
@@ -12644,6 +12700,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
     Value<int>? taxPaise,
     Value<int>? totalPaise,
     Value<String>? refundMode,
+    Value<int?>? exchangeBillId,
   }) {
     return CreditNotesCompanion(
       id: id ?? this.id,
@@ -12659,6 +12716,7 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
       taxPaise: taxPaise ?? this.taxPaise,
       totalPaise: totalPaise ?? this.totalPaise,
       refundMode: refundMode ?? this.refundMode,
+      exchangeBillId: exchangeBillId ?? this.exchangeBillId,
     );
   }
 
@@ -12704,6 +12762,9 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
     if (refundMode.present) {
       map['refund_mode'] = Variable<String>(refundMode.value);
     }
+    if (exchangeBillId.present) {
+      map['exchange_bill_id'] = Variable<int>(exchangeBillId.value);
+    }
     return map;
   }
 
@@ -12722,7 +12783,8 @@ class CreditNotesCompanion extends UpdateCompanion<CreditNoteRow> {
           ..write('taxablePaise: $taxablePaise, ')
           ..write('taxPaise: $taxPaise, ')
           ..write('totalPaise: $totalPaise, ')
-          ..write('refundMode: $refundMode')
+          ..write('refundMode: $refundMode, ')
+          ..write('exchangeBillId: $exchangeBillId')
           ..write(')'))
         .toString();
   }
@@ -16935,24 +16997,6 @@ final class $$BillsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
-
-  static MultiTypedResultKey<$CreditNotesTable, List<CreditNoteRow>>
-  _creditNotesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.creditNotes,
-    aliasName: 'bills__id__credit_notes__bill_id',
-  );
-
-  $$CreditNotesTableProcessedTableManager get creditNotesRefs {
-    final manager = $$CreditNotesTableTableManager(
-      $_db,
-      $_db.creditNotes,
-    ).filter((f) => f.billId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_creditNotesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 }
 
 class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
@@ -17167,31 +17211,6 @@ class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
           }) => $$PartyEntriesTableFilterComposer(
             $db: $db,
             $table: $db.partyEntries,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> creditNotesRefs(
-    Expression<bool> Function($$CreditNotesTableFilterComposer f) f,
-  ) {
-    final $$CreditNotesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.creditNotes,
-      getReferencedColumn: (t) => t.billId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CreditNotesTableFilterComposer(
-            $db: $db,
-            $table: $db.creditNotes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -17551,31 +17570,6 @@ class $$BillsTableAnnotationComposer
     );
     return f(composer);
   }
-
-  Expression<T> creditNotesRefs<T extends Object>(
-    Expression<T> Function($$CreditNotesTableAnnotationComposer a) f,
-  ) {
-    final $$CreditNotesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.creditNotes,
-      getReferencedColumn: (t) => t.billId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$CreditNotesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.creditNotes,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$BillsTableTableManager
@@ -17596,7 +17590,6 @@ class $$BillsTableTableManager
             bool billLinesRefs,
             bool stockMovementsRefs,
             bool partyEntriesRefs,
-            bool creditNotesRefs,
           })
         > {
   $$BillsTableTableManager(_$AppDatabase db, $BillsTable table)
@@ -17728,7 +17721,6 @@ class $$BillsTableTableManager
                 billLinesRefs = false,
                 stockMovementsRefs = false,
                 partyEntriesRefs = false,
-                creditNotesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -17736,7 +17728,6 @@ class $$BillsTableTableManager
                     if (billLinesRefs) db.billLines,
                     if (stockMovementsRefs) db.stockMovements,
                     if (partyEntriesRefs) db.partyEntries,
-                    if (creditNotesRefs) db.creditNotes,
                   ],
                   addJoins:
                       <
@@ -17830,26 +17821,6 @@ class $$BillsTableTableManager
                           referencedColumn: 'bill_id',
                           typedResults: items,
                         ),
-                      if (creditNotesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          BillRow,
-                          $BillsTable,
-                          CreditNoteRow,
-                          $CreditNotesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$BillsTableReferences
-                              ._creditNotesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$BillsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).creditNotesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'bill_id',
-                          typedResults: items,
-                        ),
                     ];
                   },
                 );
@@ -17875,7 +17846,6 @@ typedef $$BillsTableProcessedTableManager =
         bool billLinesRefs,
         bool stockMovementsRefs,
         bool partyEntriesRefs,
-        bool creditNotesRefs,
       })
     >;
 typedef $$ItemSizesTableCreateCompanionBuilder = ItemSizesCompanion Function({
@@ -23335,6 +23305,7 @@ typedef $$CreditNotesTableCreateCompanionBuilder =
       required int taxPaise,
       required int totalPaise,
       required String refundMode,
+      Value<int?> exchangeBillId,
     });
 typedef $$CreditNotesTableUpdateCompanionBuilder =
     CreditNotesCompanion Function({
@@ -23351,6 +23322,7 @@ typedef $$CreditNotesTableUpdateCompanionBuilder =
       Value<int> taxPaise,
       Value<int> totalPaise,
       Value<String> refundMode,
+      Value<int?> exchangeBillId,
     });
 
 final class $$CreditNotesTableReferences
@@ -23368,6 +23340,23 @@ final class $$CreditNotesTableReferences
       $_db.bills,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_billIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BillsTable _exchangeBillIdTable(_$AppDatabase db) =>
+      db.bills.createAlias('credit_notes__exchange_bill_id__bills__id');
+
+  $$BillsTableProcessedTableManager? get exchangeBillId {
+    final $_column = $_itemColumn<int>('exchange_bill_id');
+    if ($_column == null) return null;
+    final manager = $$BillsTableTableManager(
+      $_db,
+      $_db.bills,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_exchangeBillIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -23468,6 +23457,29 @@ class $$CreditNotesTableFilterComposer
     final $$BillsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BillsTableFilterComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BillsTableFilterComposer get exchangeBillId {
+    final $$BillsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exchangeBillId,
       referencedTable: $db.bills,
       getReferencedColumn: (t) => t.id,
       builder:
@@ -23604,6 +23616,29 @@ class $$CreditNotesTableOrderingComposer
     );
     return composer;
   }
+
+  $$BillsTableOrderingComposer get exchangeBillId {
+    final $$BillsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exchangeBillId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BillsTableOrderingComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$CreditNotesTableAnnotationComposer
@@ -23680,6 +23715,29 @@ class $$CreditNotesTableAnnotationComposer
     return composer;
   }
 
+  $$BillsTableAnnotationComposer get exchangeBillId {
+    final $$BillsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exchangeBillId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BillsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> creditNoteLinesRefs<T extends Object>(
     Expression<T> Function($$CreditNoteLinesTableAnnotationComposer a) f,
   ) {
@@ -23719,7 +23777,11 @@ class $$CreditNotesTableTableManager
           $$CreditNotesTableUpdateCompanionBuilder,
           (CreditNoteRow, $$CreditNotesTableReferences),
           CreditNoteRow,
-          PrefetchHooks Function({bool billId, bool creditNoteLinesRefs})
+          PrefetchHooks Function({
+            bool billId,
+            bool exchangeBillId,
+            bool creditNoteLinesRefs,
+          })
         > {
   $$CreditNotesTableTableManager(_$AppDatabase db, $CreditNotesTable table)
     : super(
@@ -23747,6 +23809,7 @@ class $$CreditNotesTableTableManager
                 Value<int> taxPaise = const Value.absent(),
                 Value<int> totalPaise = const Value.absent(),
                 Value<String> refundMode = const Value.absent(),
+                Value<int?> exchangeBillId = const Value.absent(),
               }) => CreditNotesCompanion(
                 id: id,
                 series: series,
@@ -23761,6 +23824,7 @@ class $$CreditNotesTableTableManager
                 taxPaise: taxPaise,
                 totalPaise: totalPaise,
                 refundMode: refundMode,
+                exchangeBillId: exchangeBillId,
               ),
           createCompanionCallback:
               ({
@@ -23777,6 +23841,7 @@ class $$CreditNotesTableTableManager
                 required int taxPaise,
                 required int totalPaise,
                 required String refundMode,
+                Value<int?> exchangeBillId = const Value.absent(),
               }) => CreditNotesCompanion.insert(
                 id: id,
                 series: series,
@@ -23791,6 +23856,7 @@ class $$CreditNotesTableTableManager
                 taxPaise: taxPaise,
                 totalPaise: totalPaise,
                 refundMode: refundMode,
+                exchangeBillId: exchangeBillId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -23801,7 +23867,11 @@ class $$CreditNotesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({billId = false, creditNoteLinesRefs = false}) {
+              ({
+                billId = false,
+                exchangeBillId = false,
+                creditNoteLinesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -23831,6 +23901,17 @@ class $$CreditNotesTableTableManager
                                 ._billIdTable(db),
                             referencedColumn: $$CreditNotesTableReferences
                                 ._billIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (exchangeBillId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.exchangeBillId,
+                            referencedTable: $$CreditNotesTableReferences
+                                ._exchangeBillIdTable(db),
+                            referencedColumn: $$CreditNotesTableReferences
+                                ._exchangeBillIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -23879,7 +23960,11 @@ typedef $$CreditNotesTableProcessedTableManager =
       $$CreditNotesTableUpdateCompanionBuilder,
       (CreditNoteRow, $$CreditNotesTableReferences),
       CreditNoteRow,
-      PrefetchHooks Function({bool billId, bool creditNoteLinesRefs})
+      PrefetchHooks Function({
+        bool billId,
+        bool exchangeBillId,
+        bool creditNoteLinesRefs,
+      })
     >;
 typedef $$CreditNoteLinesTableCreateCompanionBuilder =
     CreditNoteLinesCompanion Function({
